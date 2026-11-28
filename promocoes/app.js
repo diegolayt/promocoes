@@ -8,6 +8,9 @@ const CONFIG = {
     "../data/ofertas.json",
     "../data/manuais.json",
     "../data/amazon.json",
+    // Ofertas do Mercado Livre lidas da página /ofertas (ferramentas/ml_coletor.js),
+    // desde que a API do ML parou de dar preço em 23/11/2026.
+    "../data/mercadolivre.json",
     // Feeds que o bot do Telegram grava a cada publicação (um por tópico).
     // A vitrine traz os melhores de cada categoria do Mercado Livre, duas vezes ao dia.
     ...["feed", "feed.eletronicos", "feed.feminino", "feed.mercado", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee", "feed.aliexpress", "vitrine.aliexpress", "hot.aliexpress"]

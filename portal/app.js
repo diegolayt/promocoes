@@ -143,7 +143,7 @@ function mostrarPainel() {
    CÁLCULOS
    =================================================================== */
 // símbolo de cada canal quando a foto de perfil não carrega
-const EMOJI = { cachorro: "🐶", gato: "🐱", orquidea: "🌸", autismo: "♾️" };
+const EMOJI = { cachorro: "🐶", gato: "🎮", orquidea: "🌸", autismo: "🧠" };
 function corDe(id, i) {
   const css = getComputedStyle(document.documentElement).getPropertyValue("--c-" + id).trim();
   return css || CORES_EXTRA[Math.max(0, i - 3) % CORES_EXTRA.length];
@@ -251,6 +251,8 @@ function delta(atual, anterior, temAnterior) {
    MONTAGEM DO PAINEL
    =================================================================== */
 const ponto = (c) => `<span class="ponto" style="background:${c.cor}"></span>`;
+const COL_VENDA = new Set(["vendas", "devolvidas", "receita", "porMil", "rpm"]);
+const temEbook = (c) => c.ebook !== false;  // canal sem e-book não mostra venda
 const nomeCanal = (c) => `<span class="canal-nome">${ponto(c)}${esc(c.nicho)}</span>`;
 
 function preparar() {
@@ -360,10 +362,12 @@ function cardsCanais(linhas) {
       </div>
       <div class="canal-numeros">
         <div><span>Views</span><strong data-v="${r.views}" data-f="num">—</strong></div>
-        <div><span>Vendas</span><strong data-v="${r.vendas}" data-f="num">—</strong></div>
-        <div><span>Líquido</span><strong data-v="${r.receita}" data-f="real">—</strong></div>
+        ${temEbook(c) ? `<div><span>Vendas</span><strong data-v="${r.vendas}" data-f="num">—</strong></div>
+        <div><span>Líquido</span><strong data-v="${r.receita}" data-f="real">—</strong></div>`
+          : `<div><span>Vídeos no ar</span><strong data-v="${r.publicados}" data-f="num">—</strong></div>
+        <div><span>Agendados</span><strong data-v="${r.agendados}" data-f="num">—</strong></div>`}
       </div>
-      ${c.pagina ? `<div class="canal-pagina" title="Contado desde 18/11, total (não muda com o período escolhido)">Página do e-book: <b>${num(c.pagina.visitas)}</b> visitas (${num(c.pagina.yt)} vindas de vídeo) · <b>${num(c.pagina.cliques)}</b> clicaram em comprar</div>` : ""}
+      ${c.pagina && temEbook(c) ? `<div class="canal-pagina" title="Contado desde 18/11, total (não muda com o período escolhido)">Página do e-book: <b>${num(c.pagina.visitas)}</b> visitas (${num(c.pagina.yt)} vindas de vídeo) · <b>${num(c.pagina.cliques)}</b> clicaram em comprar</div>` : ""}
       <div class="canal-spark">${spark(r.serie.views, c.cor, { altura: 46, id: "c" + i })}</div>
     </article>`).join("");
   $$("#canais-cards strong[data-v]").forEach((el) => contar(el, +el.dataset.v, el.dataset.f === "real" ? real : num, 1300));
@@ -389,7 +393,7 @@ function tabelaCanais(linhas) {
   $("#tab-canais").innerHTML =
     `<thead><tr><th>Canal</th>${cols.map(([t]) => `<th class="n">${t}</th>`).join("")}</tr></thead><tbody>` +
     linhas.map(([c, r], i) => `<tr class="linha-entra" style="animation-delay:${i * 70}ms"><td>${nomeCanal(c)}</td>` +
-      cols.map(([, k, f]) => `<td class="n${melhor[k] != null && r[k] === melhor[k] ? " melhor" : ""}">${f(r[k])}</td>`).join("") + "</tr>").join("") +
+      cols.map(([, k, f]) => `<td class="n${melhor[k] != null && r[k] === melhor[k] ? " melhor" : ""}">${!temEbook(c) && COL_VENDA.has(k) ? "—" : f(r[k])}</td>`).join("") + "</tr>").join("") +
     "</tbody>";
 }
 
@@ -453,7 +457,7 @@ function graficoViews(linhas, animar) {
 
 /* ---------- barras de faturamento ---------- */
 function graficoReceita(linhas) {
-  const ord = [...linhas].sort((a, b) => b[1].receita - a[1].receita);
+  const ord = linhas.filter(([c]) => temEbook(c)).sort((a, b) => b[1].receita - a[1].receita);
   const max = Math.max(1, ...ord.map(([, r]) => r.receita));
   const dica = $("#dica");
   $("#graf-receita").innerHTML = ord.map(([c, r], i) => `
@@ -504,8 +508,8 @@ function videosTabela(animar) {
       <td class="n">${dataCurta(v.publicado)}</td><td class="n">${num(v.views)}</td>
       <td class="n">${pct(v.ctr)}</td><td class="n">${pct(v.retencao)}</td>
       <td class="n">${num(v.likes)}</td><td class="n">${num(v.comentarios)}</td>
-      <td class="n">${num(v.visitas_pagina ?? 0)}</td><td class="n">${num(v.cliques ?? 0)}</td>
-      <td class="n">${num(v.vendas ?? 0)}</td><td class="n">${real(v.receita ?? 0)}</td>
+      <td class="n">${temEbook(v.c) ? num(v.visitas_pagina ?? 0) : "—"}</td><td class="n">${temEbook(v.c) ? num(v.cliques ?? 0) : "—"}</td>
+      <td class="n">${temEbook(v.c) ? num(v.vendas ?? 0) : "—"}</td><td class="n">${temEbook(v.c) ? real(v.receita ?? 0) : "—"}</td>
       <td class="n"><button class="nota ${n >= 8 ? "boa" : n < 6 ? "ruim" : ""}" data-abrir="${i}" aria-expanded="false"><i></i>${n}/10</button></td></tr>
       <tr class="checklist" data-lista="${i}" hidden><td colspan="13"><ul>${(v.seo?.itens || []).map((it) => `<li class="${it.ok ? "" : "nao"}">${esc(it.txt)}</li>`).join("")}</ul></td></tr>`;
   });

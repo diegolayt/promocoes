@@ -13,7 +13,8 @@ const CONFIG = {
     "../data/mercadolivre.json",
     // Feeds que o bot do Telegram grava a cada publicação (um por tópico).
     // A vitrine traz os melhores de cada categoria do Mercado Livre, duas vezes ao dia.
-    ...["feed", "feed.eletronicos", "feed.feminino", "feed.mercado", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee", "feed.aliexpress", "vitrine.aliexpress", "hot.aliexpress"]
+    // feed.feminino e feed.mercado saíram em 02/12/2026 (site focado no público masculino).
+    ...["feed", "feed.eletronicos", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee", "feed.aliexpress", "vitrine.aliexpress", "hot.aliexpress"]
       .map((nome) => `https://raw.githubusercontent.com/diegolayt/diegola-promocoes-bot/main/data/${nome}.json`),
   ],
   // Cupons do dia: cada um diz a loja, o código e em quais ofertas vale.
@@ -38,9 +39,10 @@ const LOJAS = {
 // A primeira categoria cujo padrão casar com o título vence, então as mais
 // específicas ficam antes das genéricas.
 const CATEGORIAS = [
-  ["Celulares", /\b(celular(es)?|smartphones?|iphone|galaxy [asmz]\d|redmi|poco|motorola|moto g)\b/],
+  ["Automotivo", /\b(automotiv\w*|vonixx|lavadoras? de alta pressao|wap|karcher|aspirador (automotivo|veicular)|calibrador|compressor de ar|inflador|som automotivo|multimidia automotiv\w*)\b/],
+  ["Celulares", /\b(celular(es)?|smartphones?|iphone|galaxy [asmz]\d|redmi|poco|motorola|moto g|smartwatch|relogio inteligente|smartband|amazfit)\b/],
   ["Games", /\b(playstation|ps[45]|xbox|nintendo|switch|console|gamepad|controle (sem fio|gamer)|joystick)\b/],
-  ["Informática", /\b(notebook|monitor|teclado|mouse|ssd|hd externo|webcam|impressora|roteador|repetidor|memoria ram|placa de video|pen ?drive|cartao de memoria|tablet|galaxy tab|ipad|cameras? (de (seguranca|vigilancia)|ip|wi-?fi))\b/],
+  ["Informática", /\b(notebook|monitor|teclado|mouse|ssd|nvme|hd externo|webcam|impressora|roteador|repetidor|memorias? ram|ddr[45]|placas? de video|placas?[ -]mae|processador|ryzen|gabinete|water ?cooler|fonte (atx|gamer|modular)|pen ?drive|cartao de memoria|tablet|galaxy tab|ipad|cameras? (de (seguranca|vigilancia)|ip|wi-?fi))\b/],
   ["Áudio e TV", /\b(fones?|headset|headphone|earbuds|caixas? (de som|amplificada)|soundbar|microfone|smart tv|televis\w*|tv \d+|projetor)\b/],
   ["Eletrodomésticos", /\b(air fryer|fritadeira|geladeira|refrigerador|frigobar|micro-?ondas|forno|fogao|cooktop|liquidificador|cafeteira|aspirador|ventilador|ar condicionado|climatizador|sanduicheira|lava e seca|maquina de lavar|lavadora|batedeira|mixer|purificador|ferro de passar)\b/],
   ["Beleza", /\b(perfumes?|colonia|kaiak|body splash|maquiagem|batom|base|hidratante|shampoo|condicionador|skincare|serum|protetor solar|esmalte|secador|chapinha|barbeador|desodorante|sabonete)\b/],
@@ -91,6 +93,30 @@ function categoriaDe(titulo) {
   return CATEGORIAS.find(([, padrao]) => padrao.test(base))?.[0] || "Outros";
 }
 
+// ───── Público do site (decisão do Diego em 02/12/2026) ─────
+// Homens de 20 a 35 anos: games, periférico, peça de PC, áudio, celular,
+// smartwatch, TV, tablet, controle, eletrodoméstico, carro e ferramenta.
+// Isso vai na frente; o resto continua na lista completa, mais para baixo.
+// O que é claramente feminino ou de mercado nem entra no site.
+// (O bot do Telegram usa a mesma lista em src/estilo.mjs.)
+const DO_PUBLICO = /\b(placas? de video|rtx ?\d|gtx ?\d|radeon|rx ?\d{3,4}|placas?[ -]mae|processador|ryzen|core i[3579]|memorias? ram|ddr[345]|ssd|nvme|hd externo|gabinete|fonte (atx|gamer|modular)|fonte .*\d{3,4} ?w|water ?cooler|cooler|cadeiras? gamer|monitor|notebook|macbook|teclado|mouse|controles?|gamepad|joystick|dualsense|volante|playstation|ps[45]|xbox|nintendo|switch|consoles?|steam deck|jogos? (para |de )?(ps[345]|playstation|xbox|nintendo|switch|pc)|games?|headsets?|fones?|earbuds|airpods|headphones?|caixas? de som|soundbar|jbl|smartwatch|relogio inteligente|smartband|amazfit|apple watch|relogios? masculino|tablet|ipad|iphone|celular|smartphones?|galaxy|redmi|poco|motorola|xiaomi|smart tv|televis\w*|tv \d+|projetor|roteador|automotiv\w*|vonixx|carro|veicular|lavadoras? de alta pressao|wap|karcher|parafusadeira|furadeira|esmerilhadeira|ferramentas?|air ?fryer|fritadeira|geladeira|refrigerador|frigobar|lava e seca|maquina de lavar|micro-?ondas|cooktop|fogao|aspirador|ar condicionado|climatizador|barbeador|aparador|maquina de (cortar|corte)|perfumes? masculino|tenis masculino|power ?bank|carregador|webcam|gopro|kindle|echo dot|alexa|chromecast|fire tv|tv box)\b/;
+const FORA_DO_PUBLICO = /\b(feminin[oa]s?|mulher(es)?|vestidos?|saias?|lingerie|sutia|calcinhas?|biquini|maquiagem|batom|blush|rimel|esmalte|cilios|legging|salto alto|sandalias?|brincos?|colar|infantil|bebe|fraldas?|chupeta|mamadeira|boneca|sabao|amaciante|detergente|desinfetante|papel higienico|alvejante|biscoito|bolacha|granola|racao|capinha|pelicula)\b/;
+const CATEGORIAS_DO_PUBLICO = new Set(["Celulares", "Informática", "Áudio e TV", "Automotivo"]);
+// Isso não é do público mesmo que o título cite um aparelho ("forro para geladeira").
+const NAO_E_APARELHO = /^(\d+\/?)*\s*(pcs?|pecas?|kit de )?\s*(jogo de panelas?|panelas?|forros?|organizador|mochila|poltrona|cadeira (de )?(escritorio|jantar)|capa|suporte|pes? |almofada|adesivo|tapete)/;
+
+// O tipo do produto vem no começo do título; no fim muita loja cita
+// "compatível com celular, PS5, geladeira...", então só o começo conta.
+function doPublico(oferta) {
+  const nome = semAcento(oferta.titulo);
+  const comeco = nome.slice(0, 50);
+  if (FORA_DO_PUBLICO.test(nome.slice(0, 80)) || NAO_E_APARELHO.test(comeco)) return false;
+  return DO_PUBLICO.test(comeco) || CATEGORIAS_DO_PUBLICO.has(oferta.categoria);
+}
+
+// AliExpress é a última opção (pedido de 02/12/2026): só aparece depois das outras lojas.
+const ULTIMA_LOJA = "aliexpress";
+
 function linkSeguro(url) {
   try { return /^https?:$/.test(new URL(url).protocol) ? url : null; } catch { return null; }
 }
@@ -100,6 +126,7 @@ function normalizar(bruta) {
   const link = linkSeguro(bruta?.link);
   const preco = Number(bruta?.preco);
   if (!link || !bruta.titulo || !LOJAS[bruta.loja] || !(preco > 0)) return null;
+  if (FORA_DO_PUBLICO.test(semAcento(bruta.titulo).slice(0, 80))) return null;
   const precoDe = Number(bruta.precoDe) > preco ? Number(bruta.precoDe) : null;
   const desconto = precoDe ? Math.round((1 - preco / precoDe) * 100) : 0;
   const publicadoEm = Date.parse(bruta.publicadoEm) || Date.now();
@@ -123,6 +150,12 @@ function normalizar(bruta) {
   };
 }
 
+// Marca quem é do público depois que a categoria já foi definida.
+function marcarPublico(oferta) {
+  oferta.publico = doPublico(oferta);
+  return oferta;
+}
+
 async function carregar() {
   const respostas = await Promise.all(CONFIG.fontes.map(async (fonte) => {
     try {
@@ -140,6 +173,7 @@ async function carregar() {
     for (const bruta of lista) {
       const oferta = normalizar(bruta);
       if (!oferta || oferta.publicadoEm < limite) continue;
+      marcarPublico(oferta);
       const atual = porId.get(oferta.id);
       oferta.doGrupo = doGrupo || Boolean(atual?.doGrupo);
       if (!atual || oferta.publicadoEm > atual.publicadoEm) porId.set(oferta.id, oferta);
@@ -306,7 +340,7 @@ const FORA_DA_ROLETA = /\b(granola|biscoito|bolacha|chocolate|cafe|cha|whey|crea
 
 function emAlta(oferta) {
   const nome = semAcento(oferta.titulo);
-  if (FORA_DA_ROLETA.test(nome) || oferta.categoria === "Mercado") return false;
+  if (FORA_DA_ROLETA.test(nome) || oferta.categoria === "Mercado" || !oferta.publico) return false;
   return CATEGORIAS_EM_ALTA.has(oferta.categoria) || PRODUTOS_EM_ALTA.test(nome);
 }
 
@@ -334,7 +368,8 @@ function escolherEmAlta(ofertas, quantas) {
 // Quanto da roleta cada loja ocupa (pedido do Diego em 17/10/2026): o Mercado
 // Livre tem os produtos mais atraentes, então ele domina. A sobra de uma loja
 // sem foto suficiente vai para a próxima da lista.
-const COTA_DA_ROLETA = [["mercadolivre", 0.6], ["amazon", 0.2], ["shopee", 0.1], ["aliexpress", 0.1]];
+// 02/12/2026: AliExpress caiu para o mínimo (última opção).
+const COTA_DA_ROLETA = [["mercadolivre", 0.55], ["amazon", 0.25], ["shopee", 0.15], ["aliexpress", 0.05]];
 
 // Na roleta só entra o mais buscado em eletrônicos e eletrodomésticos, e,
 // quando dá, só o que está com desconto de verdade.
@@ -687,9 +722,28 @@ function variadas(lista, quantidade) {
   return saida.slice(0, quantidade);
 }
 
+// Ordem da frente (02/12/2026): primeiro o público masculino das lojas
+// principais (Mercado Livre, Amazon, Shopee revezando), depois o resto delas,
+// e o AliExpress só no fim.
+function primeiroPublico(lista) {
+  const principais = lista.filter((o) => o.loja !== ULTIMA_LOJA);
+  const ultima = lista.filter((o) => o.loja === ULTIMA_LOJA);
+  return [
+    ...revezar(porLoja(principais.filter((o) => o.publico))),
+    ...revezar(porLoja(principais.filter((o) => !o.publico))),
+    ...ultima.filter((o) => o.publico),
+    ...ultima.filter((o) => !o.publico),
+  ];
+}
+
+// Para as prateleiras: pega das lojas principais e só completa com AliExpress se faltar.
+function semUltimaSePuder(lista, minimo) {
+  const principais = lista.filter((o) => o.loja !== ULTIMA_LOJA);
+  return principais.length >= minimo ? principais : [...principais, ...lista.filter((o) => o.loja === ULTIMA_LOJA)];
+}
+
 function ordenadas(lista) {
-  // "Em destaque" segue a ordem das lojas, revezando entre elas.
-  if (estado.ordem === "destaque") return revezar(porLoja(lista));
+  if (estado.ordem === "destaque") return primeiroPublico(lista);
   const criterios = {
     recentes: (a, b) => b.publicadoEm - a.publicadoEm,
     desconto: (a, b) => b.desconto - a.desconto || b.publicadoEm - a.publicadoEm,
@@ -781,10 +835,24 @@ function desenhar() {
     );
   }));
 
+  // Com cupom (02/12/2026): ofertas do público em que um cupom vale de verdade,
+  // Mercado Livre primeiro. Fica no topo das prateleiras.
+  const comCupom = semFiltro
+    ? primeiroPublico(todas.filter((o) => o.cupom && o.imagem && o.publico)).filter((o) => o.loja !== ULTIMA_LOJA).slice(0, 12)
+    : [];
+  const prateleiraCupom = comCupom.length >= 3 && el("section", { class: "vitrine" },
+    el("div", { class: "titulo-secao" },
+      el("h2", {}, "🎟️ Com cupom pra usar agora"),
+      el("button", { class: "link", type: "button", onclick: () => irPara("cupons-bloco") }, "Ver cupons"),
+    ),
+    el("div", { class: "trilho" }, ...comCupom.map(cartao)),
+  );
+
   // Prateleira de achados baratos (sugestão do Codex): até R$ 100 com desconto honesto.
+  // Desde 02/12/2026 só o público masculino, e AliExpress só se faltar.
   const baratos = semFiltro
     ? (() => {
-      const bons = todas.filter((o) => o.imagem && o.preco <= 100 && o.desconto >= 20 && o.desconto <= 70 && o.categoria !== "Mercado")
+      const bons = semUltimaSePuder(todas.filter((o) => o.publico && o.imagem && o.preco <= 100 && o.desconto >= 20 && o.desconto <= 70 && o.categoria !== "Mercado"), 8)
         .sort((a, b) => procura(b) - procura(a)).slice(0, 60);
       const cats = [...new Set(bons.map((o) => o.categoria))];
       return revezar(cats.map((c) => bons.filter((o) => o.categoria === c))).slice(0, 12);
@@ -799,7 +867,11 @@ function desenhar() {
   );
 
   // Página inicial: uma faixa por loja, na ordem definida em LOJAS.
-  $("vitrines").replaceChildren(...(prateleiraBarata ? [prateleiraBarata] : []), ...(semFiltro ? porLoja(todas).filter((grupo) => grupo.length >= 4).map((grupo) => {
+  // Cada faixa de loja mostra só o público masculino (se tiver pelo menos 4).
+  $("vitrines").replaceChildren(...[prateleiraCupom, prateleiraBarata].filter(Boolean), ...(semFiltro ? porLoja(todas).map((grupo) => {
+    const publico = grupo.filter((o) => o.publico);
+    return publico.length >= 4 ? publico : grupo;
+  }).filter((grupo) => grupo.length >= 4).map((grupo) => {
     const loja = LOJAS[grupo[0].loja];
     return el("section", { class: "vitrine" },
       el("div", { class: "titulo-secao" },
@@ -812,7 +884,8 @@ function desenhar() {
   // Acima de 70% quase sempre é "preço cheio" inflado pelo vendedor; esses
   // continuam na lista, mas não ganham a vitrine.
   const destaques = semFiltro
-    ? todas.filter((o) => o.desconto >= 30 && o.desconto <= 70 && o.publicadoEm >= Date.now() - 86_400_000).sort((a, b) => b.desconto - a.desconto).slice(0, 10)
+    // Revezando as lojas, para a faixa não ficar toda de uma loja só.
+    ? revezar(porLoja(semUltimaSePuder(todas.filter((o) => o.publico && o.desconto >= 30 && o.desconto <= 70 && o.publicadoEm >= Date.now() - 2 * 86_400_000), 6).sort((a, b) => b.desconto - a.desconto))).slice(0, 10)
     : [];
   $("destaques-bloco").hidden = destaques.length < 4;
   $("destaques").replaceChildren(...destaques.map(cartao));

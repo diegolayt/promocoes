@@ -253,7 +253,7 @@ function delta(atual, anterior, temAnterior) {
 const ponto = (c) => `<span class="ponto" style="background:${c.cor}"></span>`;
 const COL_VENDA = new Set(["vendas", "devolvidas", "receita", "porMil", "rpm"]);
 const temEbook = (c) => c.ebook !== false;  // canal sem e-book não mostra venda
-const nomeCanal = (c) => `<span class="canal-nome">${ponto(c)}${esc(c.nicho)}</span>`;
+const nomeCanal = (c) => `<span class="canal-nome">${ponto(c)}${esc(c.nome)}</span>`;
 
 function preparar() {
   D.canais.forEach((c, i) => (c.cor = corDe(c.id, i)));
@@ -301,6 +301,7 @@ function desenhar() {
   graficoReceita(linhas);
   videosTabela(true);
   vendasTabela();
+  redesTabela();
   revelar();
 }
 
@@ -319,7 +320,7 @@ function cabecalho(linhas, ant, temAnt) {
     const v = ((views - viewsAnt) / viewsAnt) * 100;
     frase += `, ${v >= 0 ? "alta" : "queda"} de <b>${dec(Math.abs(v), 0)}%</b> nas views contra os ${dias} dias anteriores`;
   }
-  if (lider && lider[1].receita > 0) frase += `. Quem mais vendeu foi <b>${esc(lider[0].nicho)}</b>`;
+  if (lider && lider[1].receita > 0) frase += `. Quem mais vendeu foi <b>${esc(lider[0].nome)}</b>`;
   $("#resumo").innerHTML = frase + ".";
 }
 
@@ -400,7 +401,7 @@ function tabelaCanais(linhas) {
 /* ---------- gráfico de linhas com área, mira e dica ---------- */
 function graficoViews(linhas, animar) {
   const caixa = $("#graf-views");
-  const L = Math.max(320, caixa.clientWidth || 700), A = 280, m = { t: 14, r: 104, b: 28, l: 46 };
+  const L = Math.max(320, caixa.clientWidth || 700), A = 280, m = { t: 14, r: 158, b: 28, l: 46 };
   const dias_ = linhas[0][1].dias;
   const series = linhas.map(([c, r]) => ({ c, v: r.serie.views }));
   const max = Math.max(10, ...series.flatMap((s) => s.v));
@@ -426,12 +427,12 @@ function graficoViews(linhas, animar) {
   });
   const fins = series.map((s) => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 15) fins[i].y = fins[i - 1].y + 15;
-  fins.forEach(({ s, y: yy }) => { svg += `<text x="${L - m.r + 10}" y="${yy + 4}" style="fill:#d0d6e0;font-weight:500">${esc(s.c.nicho)}</text>`; });
+  fins.forEach(({ s, y: yy }) => { svg += `<text x="${L - m.r + 10}" y="${yy + 4}" style="fill:#d0d6e0;font-weight:500">${esc(s.c.nome)}</text>`; });
   svg += `<line id="mira" x1="0" x2="0" y1="${m.t}" y2="${y(0)}" stroke="#3e3e44" stroke-dasharray="3 3" visibility="hidden"/>`;
   series.forEach((s, k) => { svg += `<circle id="mp${k}" r="4.5" fill="${s.c.cor}" stroke="#0f1011" stroke-width="2" visibility="hidden"/>`; });
   svg += `<rect x="${m.l}" y="0" width="${L - m.l - m.r}" height="${A}" fill="transparent" id="area-mira"/></svg>`;
   caixa.innerHTML = svg;
-  $("#leg-views").innerHTML = series.map((s) => `<span>${ponto(s.c)}${esc(s.c.nicho)}</span>`).join("");
+  $("#leg-views").innerHTML = series.map((s) => `<span>${ponto(s.c)}${esc(s.c.nome)}</span>`).join("");
 
   const dica = $("#dica");
   const area = $("#area-mira", caixa);
@@ -444,7 +445,7 @@ function graficoViews(linhas, animar) {
     series.forEach((s, k) => { const p = $("#mp" + k, caixa); p.setAttribute("cx", x(i)); p.setAttribute("cy", y(s.v[i])); p.setAttribute("visibility", "visible"); });
     const total = series.reduce((a, s) => a + s.v[i], 0);
     dica.innerHTML = `<b>${new Date(dias_[i] + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })}</b>` +
-      [...series].sort((a, b) => b.v[i] - a.v[i]).map((s) => `<div><span>${ponto(s.c)}${esc(s.c.nicho)}</span><span>${num(s.v[i])}</span></div>`).join("") +
+      [...series].sort((a, b) => b.v[i] - a.v[i]).map((s) => `<div><span>${ponto(s.c)}${esc(s.c.nome)}</span><span>${num(s.v[i])}</span></div>`).join("") +
       `<div style="border-top:1px solid #34343a;margin-top:5px;padding-top:5px"><span>Total</span><span>${num(total)}</span></div>`;
     dica.hidden = false;
     dica.style.left = (ev.clientX + 200 > innerWidth ? ev.clientX - 196 : ev.clientX + 16) + "px";
@@ -462,7 +463,7 @@ function graficoReceita(linhas) {
   const dica = $("#dica");
   $("#graf-receita").innerHTML = ord.map(([c, r], i) => `
     <div class="barra-linha" style="--cor:${c.cor}">
-      <div class="barra-cab"><span class="canal-nome">${ponto(c)}${esc(c.nicho)}</span><b data-v="${r.receita}">—</b></div>
+      <div class="barra-cab"><span class="canal-nome">${ponto(c)}${esc(c.nome)}</span><b data-v="${r.receita}">—</b></div>
       <div class="barra-trilho"><div class="barra-cheia" style="--w:${Math.max(r.receita ? 2 : 0, (r.receita / max) * 100).toFixed(1)}%;--atraso:${.2 + i * .12}s"></div></div>
       <div class="barra-pe">${num(r.vendas)} vendas · ${dec(r.porMil, 2)} por mil views${r.devolvidas ? ` · ${r.devolvidas} devolvida${r.devolvidas > 1 ? "s" : ""}` : ""}</div>
     </div>`).join("");
@@ -480,7 +481,7 @@ function graficoReceita(linhas) {
 /* ---------- vídeos ---------- */
 function montarFiltros() {
   const caixa = $("#filtro-canal");
-  caixa.innerHTML = `<button data-c="" class="ativo">Todos</button>` + D.canais.map((c) => `<button data-c="${esc(c.id)}">${ponto(c)}${esc(c.nicho)}</button>`).join("");
+  caixa.innerHTML = `<button data-c="" class="ativo">Todos</button>` + D.canais.map((c) => `<button data-c="${esc(c.id)}">${ponto(c)}${esc(c.nome)}</button>`).join("");
   $$("button", caixa).forEach((b) => (b.onclick = () => {
     filtroVideo = b.dataset.c;
     $$("button", caixa).forEach((x) => x.classList.toggle("ativo", x === b));
@@ -504,7 +505,7 @@ function videosTabela(animar) {
     html += `<tr${anima}>
       <td>${v.capa ? `<img class="capa" src="${esc(v.capa)}" alt="" loading="lazy">` : `<span class="capa"></span>`}</td>
       <td class="tit"><a href="https://studio.youtube.com/video/${esc(v.id)}/analytics" target="_blank" rel="noopener">${esc(v.titulo)}</a>
-        <small>${ponto(v.c)}${esc(v.c.nicho)} · ${Math.round((v.duracao || 0) / 60)} min${v.status === "agendado" ? ` · <span class="chip">agendado</span>` : ""}</small></td>
+        <small>${ponto(v.c)}${esc(v.c.nome)} · ${Math.round((v.duracao || 0) / 60)} min${v.status === "agendado" ? ` · <span class="chip">agendado</span>` : ""}</small></td>
       <td class="n">${dataCurta(v.publicado)}</td><td class="n">${num(v.views)}</td>
       <td class="n">${pct(v.ctr)}</td><td class="n">${pct(v.retencao)}</td>
       <td class="n">${num(v.likes)}</td><td class="n">${num(v.comentarios)}</td>
@@ -529,6 +530,20 @@ function videosTabela(animar) {
 }
 
 /* ---------- vendas ---------- */
+/* ---------- Facebook e TikTok (números atualizados à mão, sem API) ---------- */
+function redesTabela() {
+  const R = D.redes;
+  if (!R?.perfis?.length) return;
+  $("#bloco-redes").hidden = false;
+  $("#sub-redes").textContent = `Sem API ligada: números lidos no Business Suite e no TikTok em ${new Date(R.atualizado).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}. Views desde a publicação.`;
+  const cor = { TikTok: "#25f4ee", Facebook: "#4c8dff" };
+  $("#tab-redes").innerHTML = `<thead><tr><th>Rede</th><th>Perfil</th><th class="n">Seguidores</th><th>Post</th><th>Data</th><th class="n">Views</th></tr></thead><tbody>` +
+    R.perfis.flatMap((p) => (p.posts || []).map((x, i) => `<tr class="linha-entra"><td>${i ? "" : `<span class="canal-nome"><span class="ponto" style="background:${cor[p.rede] || "#8a8f98"}"></span>${esc(p.rede)}</span>`}</td>
+      <td>${i ? "" : `<b>${esc(p.nome)}</b> <small class="vazio">${esc(p.conta || "")}</small>`}</td>
+      <td class="n">${i || p.seguidores == null ? "" : num(p.seguidores)}</td>
+      <td class="tit">${esc(x.titulo)}</td><td>${x.data ? dataCurta(x.data + "T12:00:00") : "—"}</td><td class="n">${num(x.views)}</td></tr>`)).join("") + "</tbody>";
+}
+
 function vendasTabela() {
   const { ini } = janela(0);
   const titulos = {};

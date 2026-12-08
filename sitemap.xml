@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Lista de páginas que o Google deve conhecer. Página nova no site = nova entrada aqui. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://diegola.com.br/</loc><lastmod>2026-11-28</lastmod></url>
+  <url><loc>https://diegola.com.br/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://diegola.com.br/promocoes/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ebooks/</loc><lastmod>2026-11-28</lastmod></url>
-  <url><loc>https://diegola.com.br/cachorro/</loc><lastmod>2026-11-28</lastmod></url>
-  <url><loc>https://diegola.com.br/gato/</loc><lastmod>2026-11-28</lastmod></url>
-  <url><loc>https://diegola.com.br/orquidea/</loc><lastmod>2026-11-28</lastmod></url>
-  <url><loc>https://diegola.com.br/autismo/</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://diegola.com.br/sobre/</loc><lastmod>2026-11-28</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/celular/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/placa-de-video/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/memoria-ram/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/ssd/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/mouse/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/teclado/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/headset/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/monitor/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/notebook/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://diegola.com.br/ofertas/console/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://diegola.com.br/dicas/</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://diegola.com.br/dicas/placa-de-video-custo-beneficio/</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://diegola.com.br/dicas/memoria-ram-ddr4-ou-ddr5/</loc><lastmod>2026-11-28</lastmod></url>
@@ -27,24 +33,4 @@
   <url><loc>https://diegola.com.br/dicas/melhor-fone-bluetooth-barato/</loc><lastmod>2026-11-18</lastmod></url>
   <url><loc>https://diegola.com.br/dicas/12-12-shopee-2026/</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://diegola.com.br/dicas/melhor-smartwatch-barato/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/orquidea-nao-floresce/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/orquidea-folha-amarela/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/como-regar-orquidea/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/gato-vomitando/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/gato-xixi-fora-da-caixa/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/cachorro-pode-comer-frutas/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/cachorro-latindo-muito/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/sinais-de-autismo-em-bebe/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/dicas/seletividade-alimentar-autismo/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/celular/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/placa-de-video/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/memoria-ram/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/ssd/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/mouse/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/teclado/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/headset/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/monitor/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/notebook/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://diegola.com.br/ofertas/console/</loc><lastmod>2026-12-08</lastmod></url>
 </urlset>

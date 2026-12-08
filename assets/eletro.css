@@ -1,4 +1,4 @@
-/* Vitrine de eletrônicos (home, promoções, páginas de e-book e /ofertas/). Independente do resto do CSS. */
+/* Vitrine de eletrônicos (home, promoções e /ofertas/). Independente do resto do CSS. */
 .chips-eletro{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
 .chips-eletro a{display:inline-block;padding:8px 14px;border-radius:99px;background:#fff;border:1.5px solid #ffd2b3;color:#c2410c;font:700 14px/1.2 Poppins,system-ui,sans-serif;text-decoration:none;transition:background .2s,color .2s}
 .chips-eletro a:hover,.chips-eletro a.ativo{background:#ff5a1f;border-color:#ff5a1f;color:#fff}

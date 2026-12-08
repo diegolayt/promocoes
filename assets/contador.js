@@ -1,5 +1,5 @@
 /* Contador de visitas e de cliques que viram dinheiro (GoatCounter, sem cookie).
-   Visita conta sozinha. Clique em link de loja/Telegram/Kiwify vira evento "clique-<loja>-<pagina>". */
+   Visita conta sozinha. Clique em link de loja/Telegram vira evento "clique-<loja>-<pagina>". */
 (function () {
   "use strict";
   var s = document.createElement("script");
@@ -22,7 +22,6 @@
     if (/shopee|shp\.ee/.test(h)) return "shopee";
     if (/aliexpress|s\.click\.ali/.test(h)) return "aliexpress";
     if (/t\.me\//.test(h)) return "telegram";
-    if (/kiwify/.test(h)) return "kiwify";
     return "";
   }
 

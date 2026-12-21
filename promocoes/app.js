@@ -15,7 +15,7 @@ const CONFIG = {
     // A vitrine traz os melhores de cada categoria do Mercado Livre, duas vezes ao dia.
     // feed.feminino e feed.mercado saíram em 02/12/2026 (site focado no público masculino).
     // 21/12/2026: AliExpress saiu de tudo (imposto alto, não vende).
-    ...["feed", "feed.eletronicos", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee"]
+    ...["feed", "feed.eletronicos", "feed.radar", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee"]
       .map((nome) => `https://raw.githubusercontent.com/diegolayt/diegola-promocoes-bot/main/data/${nome}.json`),
   ],
   // Cupons do dia: cada um diz a loja, o código e em quais ofertas vale.

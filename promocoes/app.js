@@ -14,7 +14,8 @@ const CONFIG = {
     // Feeds que o bot do Telegram grava a cada publicação (um por tópico).
     // A vitrine traz os melhores de cada categoria do Mercado Livre, duas vezes ao dia.
     // feed.feminino e feed.mercado saíram em 02/12/2026 (site focado no público masculino).
-    ...["feed", "feed.eletronicos", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee", "feed.aliexpress", "vitrine.aliexpress", "hot.aliexpress"]
+    // 21/12/2026: AliExpress saiu de tudo (imposto alto, não vende).
+    ...["feed", "feed.eletronicos", "feed.mercadolivre", "vitrine.mercadolivre", "vitrine.shopee"]
       .map((nome) => `https://raw.githubusercontent.com/diegolayt/diegola-promocoes-bot/main/data/${nome}.json`),
   ],
   // Cupons do dia: cada um diz a loja, o código e em quais ofertas vale.
@@ -31,7 +32,6 @@ const LOJAS = {
   mercadolivre: { nome: "Mercado Livre", cor: "#f5c400", logo: "../assets/lojas/mercadolivre.png" },
   amazon: { nome: "Amazon", cor: "#ff9900", logo: "../assets/lojas/amazon.png" },
   shopee: { nome: "Shopee", cor: "#ee4d2d", logo: "../assets/lojas/shopee.png" },
-  aliexpress: { nome: "AliExpress", cor: "#e43225", logo: "../assets/lojas/aliexpress.png" },
   kabum: { nome: "KaBuM!", cor: "#ff6500", logo: "../assets/lojas/kabum.png" },
   magalu: { nome: "Magalu", cor: "#0086ff", logo: "../assets/lojas/magalu.png" },
 };
@@ -172,7 +172,7 @@ async function carregar() {
     const doGrupo = /\/feed[^/]*\.json$/.test(CONFIG.fontes[i]);
     for (const bruta of lista) {
       const oferta = normalizar(bruta);
-      if (!oferta || oferta.publicadoEm < limite) continue;
+      if (!oferta || oferta.publicadoEm < limite || !LOJAS[oferta.loja] || oferta.loja === "aliexpress") continue;
       marcarPublico(oferta);
       const atual = porId.get(oferta.id);
       oferta.doGrupo = doGrupo || Boolean(atual?.doGrupo);
@@ -369,7 +369,7 @@ function escolherEmAlta(ofertas, quantas) {
 // Livre tem os produtos mais atraentes, então ele domina. A sobra de uma loja
 // sem foto suficiente vai para a próxima da lista.
 // 02/12/2026: AliExpress caiu para o mínimo (última opção).
-const COTA_DA_ROLETA = [["mercadolivre", 0.55], ["amazon", 0.25], ["shopee", 0.15], ["aliexpress", 0.05]];
+const COTA_DA_ROLETA = [["mercadolivre", 0.55], ["amazon", 0.25], ["shopee", 0.2]];
 
 // Na roleta só entra o mais buscado em eletrônicos e eletrodomésticos, e,
 // quando dá, só o que está com desconto de verdade.

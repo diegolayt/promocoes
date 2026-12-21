@@ -1,7 +1,7 @@
 // ───── Configuração ─────
 const CONFIG = {
   // Link de convite do grupo (t.me/...). Vazio esconde os botões do Telegram.
-  telegram: "https://t.me/diegolapromocoes",
+  telegram: "https://t.me/promocoestecnologia",
   // Arquivos de ofertas. Aceita caminhos locais ou URLs completas (por exemplo
   // os feeds que o bot grava no GitHub). Fontes que falharem são ignoradas.
   fontes: [

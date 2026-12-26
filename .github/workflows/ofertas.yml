@@ -1,0 +1,96 @@
+name: Ofertas de eletrônicos
+
+# Refaz as páginas /ofertas/ e as vitrines da home e de /promocoes/ com as ofertas novas do bot, sem depender do PC.
+# Quem dispara é o cron-job.org, a cada 2 horas. O schedule do GitHub fica só de reserva:
+# ele não faz nada se a página foi atualizada há menos de 100 minutos.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 */2 * * *"
+
+permissions: {}
+
+concurrency:
+  group: ofertas
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Ver se precisa rodar
+        id: ver
+        run: |
+          rodar=sim
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            feita=$(grep -oP '"dateModified": "\K[^"]+' ofertas/index.html | head -1 || true)
+            if [ -n "$feita" ]; then
+              minutos=$(( ($(date +%s) - $(date -d "$feita" +%s)) / 60 ))
+              echo "Última atualização há $minutos minutos"
+              if [ "$minutos" -lt 100 ]; then rodar=nao; fi
+            fi
+          fi
+          echo "rodar=$rodar" >> "$GITHUB_OUTPUT"
+
+      # Um commit só por rodada. Se alguém publicar no meio, refaz em cima da versão nova.
+      - name: Gerar e salvar
+        id: salvar
+        if: steps.ver.outputs.rodar == 'sim'
+        run: |
+          git config user.name "diegola-robo"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch --depth=1 origin main
+            git reset --hard origin/main
+            python3 ferramentas/ofertas_estaticas.py
+            git add -A ofertas index.html promocoes/index.html sitemap.xml
+            if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
+            git commit -m "Ofertas de eletrônicos atualizadas"
+            if git push origin HEAD:main; then
+              echo "publicar=sim" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((tentativa * 5))
+          done
+          exit 1
+
+      # O push feito pelo Actions não publica o Pages sozinho: é preciso pedir.
+      - name: Publicar e conferir no site
+        if: steps.salvar.outputs.publicar == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          marca=$(grep -oP '"dateModified": "[^"]+"' ofertas/index.html | head -1)
+          for i in $(seq 1 40); do
+            sleep 15
+            if curl -fsSL "https://diegola.com.br/ofertas/?conferir=$GITHUB_RUN_ID-$i" | grep -qF "$marca"; then
+              echo "No ar: $marca"
+              exit 0
+            fi
+          done
+          echo "::error::O commit foi feito, mas o site não mostrou a página nova em 10 minutos."
+          exit 1
+
+  fontes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Avisar se uma fonte parou
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 ferramentas/fontes_paradas.py --avisar

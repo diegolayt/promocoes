@@ -115,3 +115,9 @@ footer.rodape a:hover { color: var(--texto); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   .js .revela { opacity: 1; transform: none; }
 }
+/* celular: o menu passava da largura da tela */
+@media (max-width: 480px) {
+  .topo .w { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .topo .marca { font-size: 15px; }
+  .topo nav a { padding: 7px 6px; font-size: 12px; }
+}

@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var BOT = "https://raw.githubusercontent.com/diegolayt/diegola-promocoes-bot/main/data/";
-  var FONTES = ["/data/amazon.json", "/data/ofertas.json", BOT + "feed.mercado.json", BOT + "vitrine.shopee.json", BOT + "feed.json", BOT + "vitrine.aliexpress.json", BOT + "feed.eletronicos.json", BOT + "vitrine.mercadolivre.json", BOT + "hot.aliexpress.json"];
+  var FONTES = ["/data/amazon.json", "/data/mercadolivre.json", BOT + "feed.radar.json", BOT + "vitrine.shopee.json", BOT + "feed.json", BOT + "feed.eletronicos.json", BOT + "vitrine.mercadolivre.json"];
   var CUPONS = [BOT + "cupons.json", "/data/cupons.json"];
   var LOJAS = { amazon: "Amazon", mercadolivre: "Mercado Livre", shopee: "Shopee", aliexpress: "AliExpress", kabum: "KaBuM!", magalu: "Magalu" };
   var VALIDADE_H = 72;
@@ -37,20 +37,20 @@
           var p = preco(x.preco), de = preco(x.precoDe), quando = Date.parse(x.publicadoEm || x.precoEm || "") || 0;
           return { x: x, p: p, de: de && p && de > p ? de : null, off: de && p && de > p ? Math.round((1 - p / de) * 100) : 0, quando: quando };
         }).filter(function (o) { var k = titulo(o.x).toLowerCase().replace(/\W+/g, " ").slice(0, 48); if (!o.p || vistos[k] || (teto && o.p > teto)) return false; vistos[k] = 1; return true; });
-        var recentes = bons.filter(function (o) { return !o.quando || agora - o.quando < VALIDADE_H * 36e5; });
-        var lista = (recentes.length >= 4 ? recentes : bons).sort(function (a, b) { return (b.off + (b.x.nota || 0) * 2) - (a.off + (a.x.nota || 0) * 2) || b.quando - a.quando; }).slice(0, 8);
+        var recentes = bons.filter(function (o) { return o.quando && agora - o.quando < VALIDADE_H * 36e5; });
+        var lista = recentes.sort(function (a, b) { return (b.off + (b.x.nota || 0) * 2) - (a.off + (a.x.nota || 0) * 2) || b.quando - a.quando; }).slice(0, 8);
         if (lista.length < 4 && faltam) return;
         var ass = lista.map(function (o) { return o.x.link; }).join("|");
         if (ass === ultima && faltam) return;
         ultima = ass;
-        if (lista.length < 3) {
-          if (!faltam) caixa.remove();   // nada que preste agora: some com o bloco em vez de mostrar caixa vazia
+        if (!lista.length) {
+          if (!faltam) caixa.remove();   // sem oferta dentro da validade: some com o bloco em vez de mostrar preço velho
           return;
         }
         grade.innerHTML = lista.map(function (o) {
           var x = o.x;
           return '<a class="card" href="' + esc(x.link) + '" target="_blank" rel="sponsored nofollow noopener">' + (o.off >= 5 ? '<span class="off">-' + o.off + '%</span>' : "") +
-            '<div class="foto"><img src="' + esc(x.imagem) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></div><div class="info"><span class="loja">' + esc(LOJAS[x.loja] || x.loja || "") +
+            '<div class="foto"><img src="' + esc(x.imagem) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/lojas/' + esc(x.loja) + '.png\'" loading="lazy" referrerpolicy="no-referrer"></div><div class="info"><span class="loja">' + esc(LOJAS[x.loja] || x.loja || "") +
             '</span><span class="nome">' + esc(titulo(x)) + '</span><div class="valor"><b>' + real(o.p) + "</b>" + (o.de ? "<s>" + real(o.de) + "</s>" : "") + "</div></div></a>";
         }).join("");
         if (!faltam && !caixa.querySelector(".mais")) caixa.querySelector(".aviso").insertAdjacentHTML("beforebegin", '<a class="mais" href="/promocoes/?src=dicas">Ver todas as promoções de hoje →</a>');

@@ -32,8 +32,8 @@
     // Aplica o tema salvo antes da primeira pintura para não piscar.
     try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=41">
-  <link rel="stylesheet" href="/assets/eletro.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=42">
+  <link rel="stylesheet" href="/assets/eletro.css?v=4">
 </head>
 <body>
   <header id="topo" class="topo">
@@ -44,7 +44,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </button>
       <nav class="topo-links" aria-label="Seções">
-        <a href="#destaques-bloco">Relâmpago</a>
+        <a href="#destaques-bloco">Destaques</a>
         <a id="link-cupons" href="#cupons-bloco" hidden>Cupons</a>
         <a href="/ofertas/">Eletrônicos</a>
         <a href="/dicas/">Dicas</a>
@@ -75,7 +75,7 @@
     </div>
     <div>
       <div class="palco-acoes">
-        <a class="botao amarelo" href="#destaques-bloco">Ver ofertas relâmpago</a>
+        <a class="botao amarelo" href="#destaques-bloco">Ver os destaques</a>
         <a id="telegram-palco" class="botao secundario" target="_blank" rel="noopener">Entrar no grupo</a>
       </div>
       <p class="palco-dica">Arraste para girar · toque em um produto para abrir</p>
@@ -93,8 +93,8 @@
 
     <section id="destaques-bloco" class="relampago" hidden>
       <div class="titulo-secao">
-        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Oferta relâmpago</h2>
-        <span class="relogio"><i></i>Mais procurados com desconto · <b id="relampago-quando">agora</b></span>
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Destaques de hoje</h2>
+        <span class="relogio"><i></i>Os 3 melhores de cada loja · <b id="relampago-quando">agora</b></span>
       </div>
       <div id="destaques" class="trilho"></div>
     </section>
@@ -211,7 +211,7 @@
   </footer>
 
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
-  <script src="app.js?v=45" defer></script>
+  <script src="app.js?v=46" defer></script>
 <script src="/assets/contador.js?v=1" defer></script>
 </body>
 </html>

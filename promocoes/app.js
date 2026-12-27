@@ -5,7 +5,6 @@ const CONFIG = {
   // Arquivos de ofertas. Aceita caminhos locais ou URLs completas (por exemplo
   // os feeds que o bot grava no GitHub). Fontes que falharem são ignoradas.
   fontes: [
-    "../data/ofertas.json",
     "../data/manuais.json",
     "../data/amazon.json",
     // Ofertas do Mercado Livre lidas da página /ofertas (ferramentas/ml_coletor.js),
@@ -22,7 +21,7 @@ const CONFIG = {
   // O primeiro arquivo é o mesmo que o bot do Telegram usa; o segundo é local.
   cupons: ["https://raw.githubusercontent.com/diegolayt/diegola-promocoes-bot/main/data/cupons.json", "../data/cupons.json"],
   porPagina: 40,
-  atualizarACadaMs: 2 * 60_000,
+  atualizarACadaMs: 15 * 60_000,
   // Ofertas mais antigas que isso saem do ar sozinhas.
   validadeHoras: 72,
 };
@@ -82,7 +81,7 @@ for (const [categoria, fontes] of Object.entries({
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const $ = (id) => document.getElementById(id);
-const estado = { ofertas: [], visiveis: CONFIG.porPagina, loja: "", categoria: "", busca: "", ordem: "destaque", oficial: false, cupons: [], cuponsAbertos: false };
+const estado = { ofertas: [], visiveis: CONFIG.porPagina, loja: "", categoria: "", busca: "", ordem: "destaque", oficial: false, cupons: [], cuponsAbertos: false, semFoto: new Set() };
 
 function semAcento(texto) {
   return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -102,20 +101,60 @@ function categoriaDe(titulo) {
 const DO_PUBLICO = /\b(placas? de video|rtx ?\d|gtx ?\d|radeon|rx ?\d{3,4}|placas?[ -]mae|processador|ryzen|core i[3579]|memorias? ram|ddr[345]|ssd|nvme|hd externo|gabinete|fonte (atx|gamer|modular)|fonte .*\d{3,4} ?w|water ?cooler|cooler|cadeiras? gamer|monitor|notebook|macbook|teclado|mouse|controles?|gamepad|joystick|dualsense|volante|playstation|ps[45]|xbox|nintendo|switch|consoles?|steam deck|jogos? (para |de )?(ps[345]|playstation|xbox|nintendo|switch|pc)|games?|headsets?|fones?|earbuds|airpods|headphones?|caixas? de som|soundbar|jbl|smartwatch|relogio inteligente|smartband|amazfit|apple watch|relogios? masculino|tablet|ipad|iphone|celular|smartphones?|galaxy|redmi|poco|motorola|xiaomi|smart tv|televis\w*|tv \d+|projetor|roteador|automotiv\w*|vonixx|carro|veicular|lavadoras? de alta pressao|wap|karcher|parafusadeira|furadeira|esmerilhadeira|ferramentas?|air ?fryer|fritadeira|geladeira|refrigerador|frigobar|lava e seca|maquina de lavar|micro-?ondas|cooktop|fogao|aspirador|ar condicionado|climatizador|barbeador|aparador|maquina de (cortar|corte)|perfumes? masculino|tenis masculino|power ?bank|carregador|webcam|gopro|kindle|echo dot|alexa|chromecast|fire tv|tv box)\b/;
 const FORA_DO_PUBLICO = /\b(feminin[oa]s?|mulher(es)?|vestidos?|saias?|lingerie|sutia|calcinhas?|biquini|maquiagem|batom|blush|rimel|esmalte|cilios|legging|salto alto|sandalias?|brincos?|colar|infantil|bebe|fraldas?|chupeta|mamadeira|boneca|sabao|amaciante|detergente|desinfetante|papel higienico|alvejante|biscoito|bolacha|granola|racao|capinha|pelicula)\b/;
 const CATEGORIAS_DO_PUBLICO = new Set(["Celulares", "Informática", "Áudio e TV", "Automotivo"]);
+const FORA_SE_NAO_FOR_PUBLICO = new Set(["Moda", "Beleza", "Mercado", "Livros", "Brinquedos"]);
 // Isso não é do público mesmo que o título cite um aparelho ("forro para geladeira").
-const NAO_E_APARELHO = /^(\d+\/?)*\s*(pcs?|pecas?|kit de )?\s*(jogo de panelas?|panelas?|forros?|organizador|mochila|poltrona|cadeira (de )?(escritorio|jantar)|capa|suporte|pes? |almofada|adesivo|tapete)/;
+const NAO_E_APARELHO = /^(\d+\/?)*\s*(pcs?|pecas?|kit de )?\s*(jogo de panelas?|panelas?|forros?|organizador|mochila|poltrona|cadeira (de )?(escritorio|jantar)|capa|suporte|pes? |almofada|adesivo|tapete|teclado (musical|piano|infantil)|piano|kara?oke)/;
 
 // O tipo do produto vem no começo do título; no fim muita loja cita
 // "compatível com celular, PS5, geladeira...", então só o começo conta.
 function doPublico(oferta) {
   const nome = semAcento(oferta.titulo);
   const comeco = nome.slice(0, 50);
-  if (FORA_DO_PUBLICO.test(nome.slice(0, 80)) || NAO_E_APARELHO.test(comeco)) return false;
+  if (/kara?oke/.test(nome) || FORA_DO_PUBLICO.test(nome.slice(0, 80)) || NAO_E_APARELHO.test(comeco)) return false;
   return DO_PUBLICO.test(comeco) || CATEGORIAS_DO_PUBLICO.has(oferta.categoria);
 }
 
 // AliExpress é a última opção (pedido de 02/12/2026): só aparece depois das outras lojas.
 const ULTIMA_LOJA = "aliexpress";
+
+// Só abre link da própria loja: feed adulterado não consegue levar o visitante para outro site.
+const DOMINIOS = {
+  mercadolivre: ["mercadolivre.com.br", "mercadolivre.com", "meli.la"], amazon: ["amazon.com.br", "amzn.to"],
+  shopee: ["shopee.com.br", "shope.ee"], kabum: ["kabum.com.br"], magalu: ["magazineluiza.com.br", "magazinevoce.com.br", "magalu.com"],
+};
+function linkDaLoja(url, loja) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && (DOMINIOS[loja] || []).some((d) => hostname === d || hostname.endsWith(`.${d}`)) ? url : null;
+  } catch { return null; }
+}
+
+// Foto leve (a original da loja passa de 1 MB) e sempre a da loja: as que vêm do
+// Telegram (telesco.pe) trazem a arte de outros canais e vencem em 1 a 2 dias.
+function fotoLeve(url, link) {
+  const segura = linkSeguro(url);
+  if (!segura) return null;
+  if (segura.includes("telesco.pe")) {
+    const asin = String(link).match(/amazon\.com\.br\/dp\/(\w{10})/)?.[1];
+    return asin && !estado.semFoto.has(asin) ? `https://m.media-amazon.com/images/P/${asin}.01._SL300_.jpg` : null;
+  }
+  if (/^https:\/\/(cf\.shopee|down-br\.img\.susercontent)\.com(\.br)?\/file\/[\w-]+$/.test(segura)) return `${segura}_tn.webp`;
+  if (segura.includes("mlstatic.com")) return segura.replace(/-F\.(jpg|webp)$/, "-O.webp");
+  return segura.replace(/\._AC_SL500_\./, "._AC_SL300_.");
+}
+
+// Preço máximo para ser chamado de promoção, por placa (tabela do nosso guia de
+// placas de vídeo, 26/12/2026). Mais caro que isso não entra. Igual em ofertas_estaticas.py.
+const TETO_DE_PRECO = [
+  [/rtx ?5060 ?ti.*16 ?gb/, 5600], [/rtx ?5060 ?ti/, 4600], [/rtx ?5060/, 3800], [/rtx ?5070(?! ?ti)/, 7000],
+  [/rx ?9070(?! ?xt)/, 7000], [/rx ?9060 ?xt.*16 ?gb/, 4600], [/rx ?7600(?! ?xt)/, 3000], [/rx ?9050/, 2720], [/rtx ?3050/, 1760],
+];
+function acimaDoTeto(titulo, preco) {
+  const nome = semAcento(titulo);
+  if (/notebook|laptop|\bpc\b|computador/.test(nome)) return false;
+  const teto = TETO_DE_PRECO.find(([placa]) => placa.test(nome));
+  return Boolean(teto) && preco > teto[1];
+}
 
 function linkSeguro(url) {
   try { return /^https?:$/.test(new URL(url).protocol) ? url : null; } catch { return null; }
@@ -123,18 +162,24 @@ function linkSeguro(url) {
 
 // Aceita o que vier dos feeds e devolve só ofertas completas e seguras de exibir.
 function normalizar(bruta) {
-  const link = linkSeguro(bruta?.link);
+  const link = linkDaLoja(bruta?.link, bruta?.loja);
   const preco = Number(bruta?.preco);
   if (!link || !bruta.titulo || !LOJAS[bruta.loja] || !(preco > 0)) return null;
   if (FORA_DO_PUBLICO.test(semAcento(bruta.titulo).slice(0, 80))) return null;
-  const precoDe = Number(bruta.precoDe) > preco ? Number(bruta.precoDe) : null;
+  if (acimaDoTeto(bruta.titulo, preco)) return null;
+  const imagem = fotoLeve(bruta.imagem, link);
+  if (!imagem) return null;
+  // Acima de 70% o "de" quase sempre é inflado pelo vendedor: a oferta fica, sem o desconto.
+  const cheio = Number(bruta.precoDe);
+  const precoDe = cheio > preco && 1 - preco / cheio <= 0.7 ? cheio : null;
   const desconto = precoDe ? Math.round((1 - preco / precoDe) * 100) : 0;
-  const publicadoEm = Date.parse(bruta.publicadoEm) || Date.now();
+  const publicadoEm = Date.parse(bruta.publicadoEm);
+  if (!publicadoEm) return null; // sem data não dá para saber se venceu
   return {
     id: String(bruta.id || link),
     loja: bruta.loja,
     titulo: String(bruta.titulo).trim(),
-    imagem: linkSeguro(bruta.imagem),
+    imagem,
     preco, precoDe, desconto, link, publicadoEm,
     cupom: bruta.cupom ? String(bruta.cupom).trim() : "",
     freteGratis: Boolean(bruta.freteGratis),
@@ -157,9 +202,11 @@ function marcarPublico(oferta) {
 }
 
 async function carregar() {
+  // Produtos da Amazon sem foto oficial (lista que o ofertas_estaticas.py refaz a cada 2 horas).
+  try { estado.semFoto = new Set(await (await fetch("/ofertas/sem-foto.json", { cache: "no-cache" })).json()); } catch {}
   const respostas = await Promise.all(CONFIG.fontes.map(async (fonte) => {
     try {
-      const resposta = await fetch(fonte, { cache: "no-store" });
+      const resposta = await fetch(fonte, { cache: "no-cache" });
       if (!resposta.ok) return [];
       const dados = await resposta.json();
       return Array.isArray(dados) ? dados : [];
@@ -174,6 +221,8 @@ async function carregar() {
       const oferta = normalizar(bruta);
       if (!oferta || oferta.publicadoEm < limite || !LOJAS[oferta.loja] || oferta.loja === "aliexpress") continue;
       marcarPublico(oferta);
+      // Moda, beleza e mercado só entram se forem do público (tênis masculino, barbeador...).
+      if (!oferta.publico && FORA_SE_NAO_FOR_PUBLICO.has(oferta.categoria)) continue;
       const atual = porId.get(oferta.id);
       oferta.doGrupo = doGrupo || Boolean(atual?.doGrupo);
       if (!atual || oferta.publicadoEm > atual.publicadoEm) porId.set(oferta.id, oferta);
@@ -377,7 +426,7 @@ function candidatasDaLoja(ofertas, loja, quantas) {
   const daLoja = ofertas.filter((o) => o.loja === loja);
   const comDesconto = daLoja.filter((o) => o.desconto >= 15 && o.desconto <= 70);
   const base = escolherEmAlta(comDesconto, quantas).length >= quantas ? comDesconto : daLoja;
-  return escolherEmAlta(base, quantas).slice(0, quantas * 2);
+  return escolherEmAlta(base, quantas).slice(0, quantas);
 }
 
 // Espalha as lojas pelo anel para o Mercado Livre não ficar todo junto.
@@ -390,7 +439,7 @@ function carregarFoto(oferta) {
   return new Promise((ok) => {
     const foto = new Image();
     foto.referrerPolicy = "no-referrer";
-    const relogio = setTimeout(() => ok(null), 5000);
+    const relogio = setTimeout(() => ok(null), 10_000);
     foto.onload = () => { clearTimeout(relogio); ok(foto.naturalWidth > 40 ? { oferta, foto } : null); };
     foto.onerror = () => { clearTimeout(relogio); ok(null); };
     foto.src = oferta.imagem;
@@ -624,7 +673,9 @@ function cartao(oferta) {
   const loja = LOJAS[oferta.loja];
   const foto = el("div", { class: "cartao-foto" });
   if (oferta.imagem) {
-    foto.append(el("img", { src: oferta.imagem, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (evento) => evento.target.replaceWith(el("img", { class: "foto-reserva", src: loja.logo, alt: "" })) }));
+    foto.append(el("img", { src: oferta.imagem, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (evento) => evento.target.closest(".cartao")?.remove(),
+      // Sem foto, a Amazon devolve uma imagem de 1 pixel: o cartão sai em vez de ficar em branco.
+      onload: (evento) => { if (evento.target.naturalWidth < 40) evento.target.closest(".cartao")?.remove(); } }));
   } else foto.append(el("img", { class: "foto-reserva", src: loja.logo, alt: "" }));
   if (oferta.desconto >= 5) foto.append(el("span", { class: "selo-desconto" }, `−${oferta.desconto}%`, el("small", {}, "OFF")));
 
@@ -654,7 +705,7 @@ function cartao(oferta) {
       ),
       // Preço que não vem de uma API ao vivo aparece com a hora em que foi visto.
       oferta.precoEm > 0 && el("small", { class: "preco-em" }, `Preço em ${new Date(oferta.precoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às")}, pode mudar`),
-      el("span", { class: "ir", "aria-hidden": "true" }, `Ver na ${loja.nome}`),
+      el("span", { class: "ir", "aria-hidden": "true" }, "Ver oferta"),
     ),
   );
 }
@@ -726,6 +777,9 @@ function variadas(lista, quantidade) {
 // principais (Mercado Livre, Amazon, Shopee revezando), depois o resto delas,
 // e o AliExpress só no fim.
 function primeiroPublico(lista) {
+  // Dentro de cada loja, o mais procurado vem antes (nota, vendas, desconto honesto e novidade).
+  const notas = new Map(lista.map((o) => [o, procura(o)]));
+  lista = [...lista].sort((a, b) => notas.get(b) - notas.get(a));
   const principais = lista.filter((o) => o.loja !== ULTIMA_LOJA);
   const ultima = lista.filter((o) => o.loja === ULTIMA_LOJA);
   return [
@@ -816,6 +870,7 @@ function desenhar() {
 
   // Cupons válidos agora, cada um com botão de copiar e atalho para as ofertas em que vale.
   $("cupons-bloco").hidden = !estado.cupons.length;
+  $("link-cupons").hidden = !estado.cupons.length;
   // Fechada, a seção mostra só os quatro primeiros para não empurrar as ofertas para baixo.
   const cuponsFechado = matchMedia("(max-width: 640px)").matches ? 2 : 4;
   $("cupons-todos").hidden = estado.cupons.length <= cuponsFechado;
@@ -881,11 +936,10 @@ function desenhar() {
       el("div", { class: "trilho" }, ...variadas(grupo, 12).map(cartao)),
     );
   }) : []));
-  // Acima de 70% quase sempre é "preço cheio" inflado pelo vendedor; esses
-  // continuam na lista, mas não ganham a vitrine.
+  // Pelo mais procurado, não pelo maior desconto: ordenar por desconto puxava preço inflado.
   const destaques = semFiltro
     // Revezando as lojas, para a faixa não ficar toda de uma loja só.
-    ? revezar(porLoja(semUltimaSePuder(todas.filter((o) => o.publico && o.desconto >= 30 && o.desconto <= 70 && o.publicadoEm >= Date.now() - 2 * 86_400_000), 6).sort((a, b) => b.desconto - a.desconto))).slice(0, 10)
+    ? revezar(porLoja(semUltimaSePuder(todas.filter((o) => o.publico && o.desconto >= 30 && o.desconto <= 70 && o.publicadoEm >= Date.now() - 86_400_000), 6).sort((a, b) => procura(b) - procura(a)))).slice(0, 10)
     : [];
   $("destaques-bloco").hidden = destaques.length < 4;
   $("destaques").replaceChildren(...destaques.map(cartao));

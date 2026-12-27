@@ -281,7 +281,7 @@ def numeros(o):
 
 
 def vitrine_topo(ofertas):
-    """As 6 ofertas do topo da home, já no HTML e com link direto pro produto."""
+    """As 9 ofertas do topo da home (3 de cada loja), já no HTML e com link direto pro produto."""
     return "".join(
         f'<a class="item" href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">'
         f'<img src="{esc(o["imagem"])}" alt="" {reserva(o)}referrerpolicy="no-referrer" width="160" height="160">'
@@ -311,6 +311,35 @@ def cartao_promo(o):
             f'<h3 class="cartao-titulo"><a href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">{esc(o["titulo"])}</a></h3>'
             f'<div class="etiquetas">{nota}</div><div class="precos"><span class="preco">{real(o["preco"])}</span>{de}{eco}</div>'
             f'<span class="ir" aria-hidden="true">Ver oferta</span></div></article>')
+
+
+def card_sem_preco(o):
+    """Produto do Mercado Livre sem preço informado: o valor atual só aparece na loja."""
+    prova = f'<span class="prova">{numeros(o)}</span>' if numeros(o) else ""
+    return (f'<a class="card" href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">'
+            f'<div class="foto"><img src="{esc(o["imagem"])}" alt="{esc(o["titulo"][:90])}" {reserva(o)}loading="lazy" referrerpolicy="no-referrer" width="300" height="300"></div>'
+            f'<div class="info"><span class="loja">{LOJAS[o["loja"]]}</span><span class="nome">{esc(o["titulo"])}</span>'
+            f'{prova}<div class="valor"><span class="ver-preco">Ver preço na loja</span></div></div></a>')
+
+
+def catalogo_ml():
+    """data/mercadolivre-catalogo.json: produtos sem preço (o Mercado Livre não informa mais o preço ao robô)."""
+    arq = SITE / "data" / "mercadolivre-catalogo.json"
+    if not arq.exists():
+        return []
+    return [{"titulo": x["titulo"], "t": sem_acento(x["titulo"]), "loja": "mercadolivre", "link": x["link"], "imagem": x["imagem"], "preco": 1e9, "off": 0,
+             "nota": float(x.get("nota") or 0), "vendidos": int(x.get("vendidos") or 0), "oficial": bool(x.get("lojaOficial"))}
+            for x in json.loads(arq.read_text(encoding="utf-8")) if link_da_loja(x["link"], "mercadolivre")]
+
+
+def mais_no_ml(slug, ja):
+    cat = next(c for c in CATEGORIAS if c[0] == slug)
+    lista = [o for o in da_categoria(catalogo_ml(), cat) if o["link"].split("?")[0] not in ja][:12]
+    if not lista:
+        return ""
+    return (f'<section class="ao-vivo ofertas"><div class="cab"><h2>Mais {esc(minusc(cat[1]))} no Mercado Livre</h2></div>'
+            f'<div class="grade">{"".join(card_sem_preco(o) for o in lista)}</div>'
+            '<p class="aviso">O Mercado Livre não nos informa o preço destes: veja o valor de hoje na loja.</p></section>')
 
 
 def chips(ativo=""):
@@ -373,6 +402,7 @@ def pagina_categoria(cat, lista, cabeca, topo, rodape, org):
 <section class="ao-vivo ofertas"><div class="grade">{grade}</div>
 <a class="mais" href="/promocoes/?q={quote(minusc(curto).split(" e ")[0])}">Buscar {esc(minusc(curto))} em todas as promoções →</a>
 <p class="aviso">Preços e estoque mudam rápido: confira o valor final na loja antes de comprar. Links de afiliado: você paga o mesmo e uma parte ajuda o site.</p></section>
+{mais_no_ml(slug, {o["link"].split("?")[0] for o in top})}
 <article class="texto"><h2 id="antes">O que conferir antes de comprar {esc(minusc(curto))}</h2><ul>{''.join(f'<li>{esc(d)}</li>' for d in dicas)}</ul>{texto_extra(slug)}</article>
 <aside class="cta-grupo"><div><div class="olho">Grátis · Telegram</div><h3>Receba as promoções de eletrônicos na hora que aparecem</h3>
 <p>O grupo Diegola Promoções posta o dia todo celular, placa de vídeo, SSD, memória, periféricos e cupons. Entrar é grátis e dá pra silenciar quando quiser.</p>
@@ -434,7 +464,7 @@ def guias_home():
 # Prioridade do Diegola: Mercado Livre > Amazon > Shopee. É a ordem das vagas da home; loja sem oferta passa a vaga
 # para a próxima da lista (27/12/2026: ordenar só por nota e vendas enchia tudo de Shopee, a única que manda esses números).
 PRIORIDADE = ["mercadolivre", "amazon", "kabum", "magalu", "shopee"]
-VAGAS = ["mercadolivre", "amazon", "mercadolivre", "shopee", "mercadolivre", "amazon"]
+VAGAS = ["mercadolivre", "amazon", "shopee"]  # 3 de cada a cada 9 (pedido de 27/12/2026)
 # Eletrônicos sem página própria que também podem aparecer na home.
 EXTRA_HOME = re.compile(r"\b(tablet|smartwatch|projetor|power ?bank|caixa de som|smart tv|roteador|webcam|echo dot|alexa|ryzen \d)")
 
@@ -540,9 +570,9 @@ def main():
     gravar(SITE / "ofertas" / "index.html", pagina_hub(por_cat, CABECA, TOPO, RODAPE, ORG), DOM + "/ofertas/")
     arquivos.append((SITE / "ofertas" / "index.html", "ofertas/index.html"))
     usados = set()
-    topo_home = misturar(grupos_home, 6, usados)
+    topo_home = misturar(grupos_home, 9, usados)
     preencher(SITE / "index.html", vitrine_topo(topo_home), "TOPO")
-    if preencher(SITE / "index.html", bloco_vitrine(grupos_home, 8, "home", usados)):
+    if preencher(SITE / "index.html", bloco_vitrine(grupos_home, 12, "home", usados)):
         arquivos.append((SITE / "index.html", "index.html"))
     if preencher(SITE / "promocoes" / "index.html", "".join(cartao_promo(o) for o in revezar_lojas(sorted(
             [o for c in CATEGORIAS for o in por_cat[c[0]][:3]], key=pontos, reverse=True)))):

@@ -10,6 +10,9 @@ const CONFIG = {
     // Ofertas do Mercado Livre lidas da página /ofertas (ferramentas/ml_coletor.js),
     // desde que a API do ML parou de dar preço em 23/11/2026.
     "../data/mercadolivre.json",
+    // 27/12/2026: produtos do Mercado Livre sem preço (ele não informa mais o preço para o nosso robô).
+    // Entram depois das ofertas com preço, com "Ver preço na loja" no lugar do valor.
+    "../data/mercadolivre-catalogo.json",
     // Feeds que o bot do Telegram grava a cada publicação (um por tópico).
     // A vitrine traz os melhores de cada categoria do Mercado Livre, duas vezes ao dia.
     // feed.feminino e feed.mercado saíram em 02/12/2026 (site focado no público masculino).
@@ -163,8 +166,9 @@ function linkSeguro(url) {
 // Aceita o que vier dos feeds e devolve só ofertas completas e seguras de exibir.
 function normalizar(bruta) {
   const link = linkDaLoja(bruta?.link, bruta?.loja);
-  const preco = Number(bruta?.preco);
-  if (!link || !bruta.titulo || !LOJAS[bruta.loja] || !(preco > 0)) return null;
+  const semPreco = bruta?.semPreco === true;
+  const preco = semPreco ? 0 : Number(bruta?.preco);
+  if (!link || !bruta.titulo || !LOJAS[bruta.loja] || !(preco > 0 || semPreco)) return null;
   if (FORA_DO_PUBLICO.test(semAcento(bruta.titulo).slice(0, 80))) return null;
   if (acimaDoTeto(bruta.titulo, preco)) return null;
   const imagem = fotoLeve(bruta.imagem, link);
@@ -173,10 +177,12 @@ function normalizar(bruta) {
   const cheio = Number(bruta.precoDe);
   const precoDe = cheio > preco && 1 - preco / cheio <= 0.7 ? cheio : null;
   const desconto = precoDe ? Math.round((1 - preco / precoDe) * 100) : 0;
-  const publicadoEm = Date.parse(bruta.publicadoEm);
-  if (!publicadoEm) return null; // sem data não dá para saber se venceu
+  const publicadoEm = semPreco ? 0 : Date.parse(bruta.publicadoEm);
+  if (!publicadoEm && !semPreco) return null; // sem data não dá para saber se venceu
   return {
-    id: String(bruta.id || link),
+    // O mesmo produto do Mercado Livre pode vir de dois arquivos: vale o código dele.
+    id: (bruta.loja === "mercadolivre" && link.match(/\/p\/(MLB\d+)/)?.[1]) || String(bruta.id || link),
+    semPreco,
     loja: bruta.loja,
     titulo: String(bruta.titulo).trim(),
     imagem,
@@ -219,7 +225,7 @@ async function carregar() {
     const doGrupo = /\/feed[^/]*\.json$/.test(CONFIG.fontes[i]);
     for (const bruta of lista) {
       const oferta = normalizar(bruta);
-      if (!oferta || oferta.publicadoEm < limite || !LOJAS[oferta.loja] || oferta.loja === "aliexpress") continue;
+      if (!oferta || (!oferta.semPreco && oferta.publicadoEm < limite) || !LOJAS[oferta.loja] || oferta.loja === "aliexpress") continue;
       marcarPublico(oferta);
       // Moda, beleza e mercado só entram se forem do público (tênis masculino, barbeador...).
       if (!oferta.publico && FORA_SE_NAO_FOR_PUBLICO.has(oferta.categoria)) continue;
@@ -255,7 +261,7 @@ function preencherCelular() {
   nota.replaceChildren("Hoje o bot já postou ", el("b", {}, `${postadasHoje.toLocaleString("pt-BR")} ofertas`), " no grupo.");
 
   // Prefere o que está em alta e tem desconto; sem foto não entra na tela.
-  const base = doGrupo.length >= 6 ? doGrupo : estado.ofertas;
+  const base = doGrupo.length >= 6 ? doGrupo : estado.ofertas.filter((o) => !o.semPreco);
   const comFoto = base.filter((o) => o.imagem && o.loja !== "amazon");
   const boas = comFoto.filter((o) => o.desconto >= 15 && o.desconto <= 70);
   telegram.fila = escolherEmAlta(boas.length >= 6 ? boas : comFoto, 12).slice(0, 12);
@@ -423,7 +429,7 @@ const COTA_DA_ROLETA = [["mercadolivre", 0.55], ["amazon", 0.25], ["shopee", 0.2
 // Na roleta só entra o mais buscado em eletrônicos e eletrodomésticos, e,
 // quando dá, só o que está com desconto de verdade.
 function candidatasDaLoja(ofertas, loja, quantas) {
-  const daLoja = ofertas.filter((o) => o.loja === loja);
+  const daLoja = ofertas.filter((o) => o.loja === loja && !o.semPreco);
   const comDesconto = daLoja.filter((o) => o.desconto >= 15 && o.desconto <= 70);
   const base = escolherEmAlta(comDesconto, quantas).length >= quantas ? comDesconto : daLoja;
   return escolherEmAlta(base, quantas).slice(0, quantas);
@@ -627,7 +633,7 @@ async function carregarCupons() {
 function cupomVale(cupom, oferta) {
   // "soLista" é o cupom que vale só em uma lista de produtos da loja: aparece
   // na seção de cupons, mas não em cartões, porque não sabemos quais entram.
-  return !cupom.soLista && cupom.codigo && cupom.loja === oferta.loja
+  return !oferta.semPreco && !cupom.soLista && cupom.codigo && cupom.loja === oferta.loja
     && (!cupom.categorias?.length || cupom.categorias.includes(oferta.categoria))
     && (!cupom.fontes?.length || cupom.fontes.includes(oferta.fonte))
     && oferta.preco >= Number(cupom.precoMinimo || 0)
@@ -691,21 +697,21 @@ function cartao(oferta) {
     el("div", { class: "cartao-corpo" },
       el("div", { class: "cartao-meta" },
         el("span", { class: "loja" }, logoLoja(loja), loja.nome),
-        el("time", { datetime: new Date(oferta.publicadoEm).toISOString() }, haQuanto(oferta.publicadoEm)),
+        !oferta.semPreco && el("time", { datetime: new Date(oferta.publicadoEm).toISOString() }, haQuanto(oferta.publicadoEm)),
       ),
       el("h3", { class: "cartao-titulo" },
         el("a", { href: oferta.link, target: "_blank", rel: "sponsored nofollow noopener" }, oferta.titulo),
       ),
       etiquetas,
       el("div", { class: "precos" },
-        el("span", { class: "preco" }, brl.format(oferta.preco)),
+        oferta.semPreco ? el("span", { class: "preco-loja" }, "Preço atual na loja") : el("span", { class: "preco" }, brl.format(oferta.preco)),
         oferta.precoDe && el("span", { class: "preco-de" }, brl.format(oferta.precoDe)),
         // Economia em reais: mais fácil de entender que só a porcentagem.
         oferta.precoDe && oferta.desconto >= 5 && el("span", { class: "economia" }, `Você economiza ${brl.format(oferta.precoDe - oferta.preco)}`),
       ),
       // Preço que não vem de uma API ao vivo aparece com a hora em que foi visto.
       oferta.precoEm > 0 && el("small", { class: "preco-em" }, `Preço em ${new Date(oferta.precoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às")}, pode mudar`),
-      el("span", { class: "ir", "aria-hidden": "true" }, "Ver oferta"),
+      el("span", { class: "ir", "aria-hidden": "true" }, oferta.semPreco ? "Ver preço" : "Ver oferta"),
     ),
   );
 }
@@ -724,7 +730,7 @@ function blocoLoja(nome, logo, total, ativa, aoClicar, desativada = false, cor =
   return el("button", { class: "loja-bloco", type: "button", "aria-pressed": String(ativa), onclick: aoClicar, disabled: desativada, style: cor && `--cor:${cor}` },
     el("img", { src: logo, alt: "", width: "44", height: "44", loading: "lazy", decoding: "async" }),
     el("strong", {}, nome),
-    el("small", {}, total ? `${total} ${total === 1 ? "oferta" : "ofertas"}` : "sem ofertas agora"),
+    el("small", {}, total ? `${total} ${total === 1 ? "produto" : "produtos"}` : "sem ofertas agora"),
   );
 }
 
@@ -779,7 +785,7 @@ function variadas(lista, quantidade) {
 function primeiroPublico(lista) {
   // Dentro de cada loja, o mais procurado vem antes (nota, vendas, desconto honesto e novidade).
   const notas = new Map(lista.map((o) => [o, procura(o)]));
-  lista = [...lista].sort((a, b) => notas.get(b) - notas.get(a));
+  lista = [...lista].sort((a, b) => a.semPreco - b.semPreco || notas.get(b) - notas.get(a));
   const principais = lista.filter((o) => o.loja !== ULTIMA_LOJA);
   const ultima = lista.filter((o) => o.loja === ULTIMA_LOJA);
   return [
@@ -788,6 +794,19 @@ function primeiroPublico(lista) {
     ...ultima.filter((o) => o.publico),
     ...ultima.filter((o) => !o.publico),
   ];
+}
+
+// Os 3 melhores de cada loja, revezando (pedido do Diego em 27/12/2026): ofertas com preço, do público,
+// um produto de cada tipo por loja. Loja sem 3 deixa a faixa menor, sem completar com outra.
+const DESTAQUES_POR_LOJA = 3;
+function melhoresDeCadaLoja(todas) {
+  return revezar(porLoja(todas.filter((o) => !o.semPreco && o.categoria !== "Eletrodomésticos" && emAlta(o))).map((grupo) => {
+    const tipos = new Set();
+    return grupo.sort((a, b) => procura(b) - procura(a)).filter((o) => {
+      const tipo = semAcento(o.titulo).match(PRODUTOS_EM_ALTA)?.[0].replace(/s$/, "") || o.categoria;
+      return !tipos.has(tipo) && tipos.add(tipo);
+    }).slice(0, DESTAQUES_POR_LOJA);
+  }));
 }
 
 // Para as prateleiras: pega das lojas principais e só completa com AliExpress se faltar.
@@ -801,7 +820,7 @@ function ordenadas(lista) {
   const criterios = {
     recentes: (a, b) => b.publicadoEm - a.publicadoEm,
     desconto: (a, b) => b.desconto - a.desconto || b.publicadoEm - a.publicadoEm,
-    menor: (a, b) => a.preco - b.preco,
+    menor: (a, b) => a.semPreco - b.semPreco || a.preco - b.preco,
     maior: (a, b) => b.preco - a.preco,
   };
   return [...lista].sort(criterios[estado.ordem]);
@@ -824,7 +843,9 @@ function desenhar() {
   resumo.replaceChildren();
   if (todas.length) {
     const lojasAtivas = porLoja(todas).length;
-    resumo.append(el("b", {}, `${todas.length} ofertas no ar`), ` em ${lojasAtivas} ${lojasAtivas === 1 ? "loja" : "lojas"} · atualizado ${haQuanto(todas[0].publicadoEm)}`);
+    const comPreco = todas.filter((o) => !o.semPreco);
+    resumo.append(el("b", {}, `${todas.length} produtos`), ` em ${lojasAtivas} ${lojasAtivas === 1 ? "loja" : "lojas"}`,
+      comPreco.length ? ` · ${comPreco.length} ofertas com preço atualizado ${haQuanto(comPreco[0].publicadoEm)}` : "");
   } else {
     resumo.textContent = "Nenhuma oferta no ar agora. Volte daqui a pouco.";
   }
@@ -865,7 +886,7 @@ function desenhar() {
   },
     el("span", { class: "atalho-foto" }, el("img", { src: capa.imagem, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (evento) => { evento.target.src = LOJAS[capa.loja].logo; } })),
     el("strong", {}, nome),
-    el("small", {}, `${total} ${total === 1 ? "oferta" : "ofertas"}`),
+    el("small", {}, `${total} ${total === 1 ? "produto" : "produtos"}`),
   )));
 
   // Cupons válidos agora, cada um com botão de copiar e atalho para as ofertas em que vale.
@@ -907,7 +928,7 @@ function desenhar() {
   // Desde 02/12/2026 só o público masculino, e AliExpress só se faltar.
   const baratos = semFiltro
     ? (() => {
-      const bons = semUltimaSePuder(todas.filter((o) => o.publico && o.imagem && o.preco <= 100 && o.desconto >= 20 && o.desconto <= 70 && o.categoria !== "Mercado"), 8)
+      const bons = semUltimaSePuder(todas.filter((o) => o.publico && o.imagem && !o.semPreco && o.preco <= 100 && o.desconto >= 20 && o.desconto <= 70 && o.categoria !== "Mercado"), 8)
         .sort((a, b) => procura(b) - procura(a)).slice(0, 60);
       const cats = [...new Set(bons.map((o) => o.categoria))];
       return revezar(cats.map((c) => bons.filter((o) => o.categoria === c))).slice(0, 12);
@@ -937,16 +958,13 @@ function desenhar() {
     );
   }) : []));
   // Pelo mais procurado, não pelo maior desconto: ordenar por desconto puxava preço inflado.
-  const destaques = semFiltro
-    // Revezando as lojas, para a faixa não ficar toda de uma loja só.
-    ? revezar(porLoja(semUltimaSePuder(todas.filter((o) => o.publico && o.desconto >= 30 && o.desconto <= 70 && o.publicadoEm >= Date.now() - 86_400_000), 6).sort((a, b) => procura(b) - procura(a)))).slice(0, 10)
-    : [];
+  const destaques = semFiltro ? melhoresDeCadaLoja(todas) : [];
   $("destaques-bloco").hidden = destaques.length < 4;
   $("destaques").replaceChildren(...destaques.map(cartao));
   // Sem contagem regressiva inventada: mostra quando a seleção foi atualizada de verdade.
   if (destaques.length) $("relampago-quando").textContent = `atualizado ${haQuanto(Math.max(...destaques.map((o) => o.publicadoEm)))}`;
 
-  $("titulo-lista").textContent = semFiltro ? "Todas as ofertas" : `${lista.length} ${lista.length === 1 ? "oferta encontrada" : "ofertas encontradas"}`;
+  $("titulo-lista").textContent = semFiltro ? "Todos os produtos" : `${lista.length} ${lista.length === 1 ? "produto encontrado" : "produtos encontrados"}`;
   $("grade").replaceChildren(...lista.slice(0, estado.visiveis).map(cartao));
   $("vazio").hidden = lista.length > 0 || !todas.length;
   $("mais").hidden = lista.length <= estado.visiveis;

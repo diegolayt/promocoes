@@ -431,19 +431,33 @@ def guias_home():
     return f'<h3>Guias de compra</h3><ul class="guias-home">{"".join(links)}</ul>'
 
 
-def misturar(por_cat, n, usados):
-    """n ofertas revezando as categorias, sem repetir as que já estão em `usados`."""
-    mistura, por_loja = [], {}
-    rodada = 0
-    while len(mistura) < n and rodada < 6:
-        for cat in CATEGORIAS:
-            l = [o for o in por_cat[cat[0]] if o["link"] not in usados and o["preco"] <= 5000]
-            if rodada < len(l) and len(mistura) < n:
-                # entre as 6 melhores da categoria, a da loja que menos apareceu (senão só dava Shopee)
-                o = min(l[:6], key=lambda x: por_loja.get(x["loja"], 0))
-                por_loja[o["loja"]] = por_loja.get(o["loja"], 0) + 1
+# Prioridade do Diegola: Mercado Livre > Amazon > Shopee. É a ordem das vagas da home; loja sem oferta passa a vaga
+# para a próxima da lista (27/12/2026: ordenar só por nota e vendas enchia tudo de Shopee, a única que manda esses números).
+PRIORIDADE = ["mercadolivre", "amazon", "kabum", "magalu", "shopee"]
+VAGAS = ["mercadolivre", "amazon", "mercadolivre", "shopee", "mercadolivre", "amazon"]
+# Eletrônicos sem página própria que também podem aparecer na home.
+EXTRA_HOME = re.compile(r"\b(tablet|smartwatch|projetor|power ?bank|caixa de som|smart tv|roteador|webcam|echo dot|alexa|ryzen \d)")
+
+
+def revezar_lojas(lista):
+    """Uma oferta de cada loja por vez, na ordem de PRIORIDADE; dentro da loja, a melhor primeiro."""
+    filas = [[o for o in lista if o["loja"] == loja] for loja in PRIORIDADE]
+    return [f[i] for i in range(max(map(len, filas), default=0)) for f in filas if i < len(f)]
+
+
+def misturar(grupos, n, usados):
+    """n ofertas seguindo as VAGAS por loja e variando o tipo de produto, sem repetir as que já estão em `usados`."""
+    mistura, por_tipo = [], {}
+    for vaga in range(n):
+        loja = VAGAS[vaga % len(VAGAS)]
+        for l in [loja] + [x for x in PRIORIDADE if x != loja]:
+            opcoes = [(por_tipo.get(tipo, 0), -pontos(o), k, tipo, o) for k, (tipo, lista) in enumerate(grupos.items())
+                      for o in lista if o["loja"] == l and o["link"] not in usados and o["preco"] <= 5000]
+            if opcoes:
+                *_, tipo, o = min(opcoes, key=lambda x: x[:3])
+                por_tipo[tipo] = por_tipo.get(tipo, 0) + 1
                 usados.add(o["link"]); mistura.append(o)
-        rodada += 1
+                break
     return mistura
 
 
@@ -501,7 +515,12 @@ def main():
     por_cat = {c[0]: da_categoria(todas, c) for c in CATEGORIAS}
     with ThreadPoolExecutor(12) as grupo:  # em paralelo: uma por uma levava minutos
         list(grupo.map(acertar_foto, todas))
-    por_cat = {k: [o for o in l if o["imagem"]] for k, l in por_cat.items()}
+    por_cat = {k: revezar_lojas([o for o in l if o["imagem"]]) for k, l in por_cat.items()}
+    ja = {o["link"] for l in por_cat.values() for o in l}
+    extra = [o for o in todas if o["imagem"] and o["link"] not in ja and EXTRA_HOME.search(o["t"][:45])
+             and not re.search(ACESSORIO, o["t"]) and o["preco"] >= 50]
+    grupos_home = {**por_cat, **{m: [o for o in extra if EXTRA_HOME.search(o["t"][:45]).group(1).split(" ")[0] == m]
+                                 for m in sorted({EXTRA_HOME.search(o["t"][:45]).group(1).split(" ")[0] for o in extra})}}
     # O promocoes/app.js lê esta lista para não mostrar oferta sem foto.
     sem_foto = SITE / "ofertas" / "sem-foto.json"
     sem_foto.write_text(json.dumps(sorted({o["sem_foto"] for o in todas if o.get("sem_foto")})), encoding="utf-8")
@@ -521,12 +540,12 @@ def main():
     gravar(SITE / "ofertas" / "index.html", pagina_hub(por_cat, CABECA, TOPO, RODAPE, ORG), DOM + "/ofertas/")
     arquivos.append((SITE / "ofertas" / "index.html", "ofertas/index.html"))
     usados = set()
-    topo_home = misturar(por_cat, 6, usados)
+    topo_home = misturar(grupos_home, 6, usados)
     preencher(SITE / "index.html", vitrine_topo(topo_home), "TOPO")
-    if preencher(SITE / "index.html", bloco_vitrine(por_cat, 8, "home", usados)):
+    if preencher(SITE / "index.html", bloco_vitrine(grupos_home, 8, "home", usados)):
         arquivos.append((SITE / "index.html", "index.html"))
-    if preencher(SITE / "promocoes" / "index.html", "".join(cartao_promo(o) for o in sorted(
-            [o for c in CATEGORIAS for o in por_cat[c[0]][:3]], key=pontos, reverse=True))):
+    if preencher(SITE / "promocoes" / "index.html", "".join(cartao_promo(o) for o in revezar_lojas(sorted(
+            [o for c in CATEGORIAS for o in por_cat[c[0]][:3]], key=pontos, reverse=True)))):
         arquivos.append((SITE / "promocoes" / "index.html", "promocoes/index.html"))
     atualizar_sitemap(iguais)
     arquivos.append((SITE / "sitemap.xml", "sitemap.xml"))

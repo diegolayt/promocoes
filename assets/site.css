@@ -1,16 +1,16 @@
 /* Visual geral do diegola.com.br (home, dicas, sobre, ofertas). Site só de promoções desde 08/12/2026.
    Mesma linguagem do Diegola Promoções: topo laranja, Poppins nos títulos, cores quentes. */
 :root {
-  --fundo: #ffffff;
+  --fundo: #fff5ec;
   --superficie: #f4f4f4;
   --borda: #e2e3e3;
   --texto: #171a20;
   --texto-suave: #5c5e62;
-  --apagado: #8e8e8e;
-  --azul: #ff5a1f;
-  --azul-forte: #e8440f;
+  --apagado: #6b6b70;
+  --azul: #d93a00;
+  --azul-forte: #c93a0a;
   --amarelo: #ffd000;
-  --vermelho: #e5202e;
+  --vermelho: #c8102e;
   --telegram: #229ed9;
   --forte: "Poppins", "Albert Sans", -apple-system, "Segoe UI", Arial, sans-serif;
   --carvao: #171a20;
@@ -25,7 +25,7 @@ h1, h2, h3 { margin: 0; font-family: var(--forte); font-weight: 700; letter-spac
 .w { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
 /* topo */
-.topo { position: sticky; top: 0; z-index: 20; background: linear-gradient(90deg, #ff7a00, #ff4a1c 55%, #f0262b); color: #fff; box-shadow: 0 2px 10px -4px rgba(0, 0, 0, .3); }
+.topo { position: sticky; top: 0; z-index: 20; background: #d93a00; color: #fff; box-shadow: 0 2px 10px -4px rgba(0, 0, 0, .3); }
 .topo .w { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .marca { font: 800 21px/1 var(--forte); letter-spacing: .02em; text-decoration: none; }
 .topo nav { display: flex; gap: 4px; }
@@ -41,7 +41,7 @@ h1, h2, h3 { margin: 0; font-family: var(--forte); font-weight: 700; letter-spac
 .bt.azul { background: var(--azul); color: #fff; box-shadow: 0 10px 22px -12px var(--azul); }
 .bt.amarelo { background: var(--amarelo); color: #1d1d1f; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .5); }
 .bt.amarelo:hover { background: #ffe14d; }
-.bt.azul:hover { background: var(--azul-forte); }
+.bt.azul:hover { background: #b32d00; }
 .bt.claro { background: rgba(255, 255, 255, .92); color: var(--carvao); }
 .bt.claro:hover { background: #fff; }
 .bt.linha { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55); }
@@ -60,56 +60,62 @@ h1, h2, h3 { margin: 0; font-family: var(--forte); font-weight: 700; letter-spac
 .js .revela.visivel { opacity: 1; transform: none; }
 
 /* ===== página inicial: promoções + Telegram ===== */
-.paineis { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; padding: 12px; }
-.painel { position: relative; overflow: hidden; border-radius: 16px; padding: clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 520px; }
+.paineis { padding: 12px; max-width: 1240px; margin: 0 auto; }
+.painel { border-radius: 14px; padding: clamp(20px, 3.4vw, 44px); }
 .painel .olho { font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
 .painel h1, .painel h2 { font-size: clamp(34px, 4.4vw, 58px); margin: 14px 0 14px; }
 .painel p { font-size: 17px; max-width: 520px; margin: 0; }
 .painel .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
-.p-promo { background: radial-gradient(60% 55% at 90% 5%, rgba(255, 208, 0, .55), transparent 70%), linear-gradient(160deg, #ff8a00 0%, #ff5a1f 45%, #f0262b 100%); color: #fff; }
+.p-promo { background: #d93a00; color: #fff; }
 .p-promo p { color: #fff1e6; }
 .p-promo .olho { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #1d1d1f; color: var(--amarelo); opacity: 1; }
-.p-telegram { background: radial-gradient(70% 60% at 100% 0%, rgba(255, 255, 255, .22), transparent 70%), linear-gradient(165deg, #2aabee 0%, #1d8fcf 55%, #136fa8 100%); color: #fff; }
-.p-telegram h2 { font-size: clamp(28px, 3.2vw, 42px); }
-.p-telegram p { color: #e6f5ff; }
-.p-telegram .olho { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .22); opacity: 1; }
-.p-telegram .olho svg { width: 16px; height: 16px; fill: #fff; }
-.p-telegram ul { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; }
-.p-telegram li { display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; color: #fff; }
-.p-telegram li::before { content: "✓"; flex: 0 0 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .22); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-.p-telegram small { display: block; margin-top: 12px; color: #cfeaff; font-size: 13px; }
-
-.vitrine-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.vitrine-mini .item { position: relative; background: #fff; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 8px; opacity: 0; animation: sobe .9s var(--facil) forwards; box-shadow: 0 14px 28px -16px rgba(90, 10, 0, .6); overflow: hidden; text-decoration: none; }
-.vitrine-mini img { width: 100%; height: clamp(72px, 8vw, 120px); object-fit: contain; }
+.p-promo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px; align-items: center; }
+.p-promo h1 { margin-top: 0; }
+.p-promo small { display: block; margin-top: 18px; max-width: 420px; color: #fff1e6; font-size: 13px; line-height: 1.45; }
+.vitrine-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vitrine-mini .item { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; background: #fff; color: var(--texto); text-decoration: none; overflow: hidden; transition: transform .2s; }
+.vitrine-mini .item:hover { transform: translateY(-2px); }
+.vitrine-mini img { width: 100%; height: clamp(84px, 9vw, 124px); object-fit: contain; margin-bottom: 4px; }
 .vitrine-mini .off { position: absolute; top: 0; left: 0; padding: 4px 8px; border-radius: 0 0 10px 0; background: var(--vermelho); color: #fff; font: 700 12.5px var(--forte); }
-.vitrine-mini .valor { text-align: center; color: var(--azul-forte); font: 700 14px var(--forte); }
-.lojas { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; margin-top: 18px; }
-.lojas span { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .2); color: #fff; }
+.vitrine-mini .nome { font-size: 13.5px; line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vitrine-mini .valor { color: var(--azul-forte); font: 700 17px var(--forte); }
+.vitrine-mini .onde { color: var(--texto-suave); font-size: 12.5px; }
+.faixa-tg { max-width: 1100px; margin: 0 auto 24px; padding: 22px 26px; border-radius: 14px; background: #0b6fa4; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.faixa-tg h2 { font-size: 22px; }
+.faixa-tg p { margin: 6px 0 0; }
 
 .cabeca-hub { padding: clamp(48px, 7vw, 88px) 0 8px; text-align: center; }
 .cabeca-hub .olho { font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--azul); }
 .cabeca-hub h1 { font-size: clamp(36px, 5.4vw, 64px); margin: 14px auto 16px; max-width: 820px; }
 .cabeca-hub p { color: var(--texto-suave); font-size: 18px; max-width: 620px; margin: 0 auto; }
 
-.faixa-promo { margin-top: 12px; border-radius: 16px; background: linear-gradient(100deg, #e5202e, #ff5a1f 70%, #ff8a00); color: #fff; padding: clamp(28px, 4vw, 44px); display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.faixa-promo { margin-top: 12px; border-radius: 16px; background: #d93a00; color: #fff; padding: clamp(28px, 4vw, 44px); display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
 .faixa-promo h2 { font-size: clamp(24px, 2.8vw, 32px); }
 .faixa-promo p { margin: 8px 0 0; color: #fff1e6; }
 
 footer.rodape { padding: 40px 0 56px; color: var(--apagado); font-size: 13px; }
 footer.rodape .w { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 footer.rodape a { text-decoration: none; margin-left: 16px; }
+footer.rodape .w span:last-child { display: flex; flex-wrap: wrap; }
+footer.rodape .w a { padding: 10px 0; }
 footer.rodape a:hover { color: var(--texto); }
 
 @media (max-width: 900px) {
-  .paineis { grid-template-columns: 1fr; }
-  .painel { min-height: 0; }
+  .p-promo { grid-template-columns: 1fr; gap: 20px; }
 }
 @media (max-width: 560px) {
   .topo nav a { padding: 7px 9px; font-size: 13px; white-space: nowrap; }
   .topo nav { gap: 0; }
   .marca { font-size: 18px; }
   footer.rodape a { margin: 0 16px 0 0; }
+  .painel h1 { font-size: 30px; }
+  .painel p { font-size: 15.5px; }
+  .painel .acoes { margin-top: 16px; }
+  .painel .acoes .bt { width: 100%; }
+  .p-promo small { margin-top: 12px; }
+  .vitrine-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faixa-tg { margin: 0 12px 24px; padding: 20px; }
+  .faixa-tg .bt { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
@@ -121,3 +127,6 @@ footer.rodape a:hover { color: var(--texto); }
   .topo .marca { font-size: 15px; }
   .topo nav a { padding: 7px 6px; font-size: 12px; }
 }
+
+.topo :focus-visible, .p-promo :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 379px) { .topo nav a { padding: 7px 5px; } .topo .w { padding-left: 10px; padding-right: 10px; } }

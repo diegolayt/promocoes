@@ -11,14 +11,14 @@
   --texto: #1d1d1f;
   --texto-2: #333336;
   --texto-suave: #646468;
-  --apagado: #8f8f94;
-  --laranja: #ff5a1f;
-  --laranja-forte: #e8440f;
+  --apagado: #6b6b70;
+  --laranja: #d93a00;
+  --laranja-forte: #c93a0a;
   --laranja-claro: #fff0e8;
-  --vermelho: #e5202e;
+  --vermelho: #c8102e;
   --amarelo: #ffd000;
   --amarelo-claro: #fff7cf;
-  --verde: #00a650;
+  --verde: #007a3b;
   --azul-texto: #2563d9;
   --foto: #ffffff;
   --sombra: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 14px -6px rgb(0 0 0 / 12%);
@@ -41,8 +41,10 @@
     --texto: #f5f5f7;
     --texto-2: #dcdce0;
     --texto-suave: #a8a8ae;
-    --apagado: #8a8a90;
+    --apagado: #a0a0a6;
     --laranja-claro: #3a2117;
+  --laranja-forte: #ff8a5c;
+  --verde: #3ecf83;
     --amarelo-claro: #3a3214;
     --azul-texto: #7fa8ff;
     color-scheme: dark;
@@ -58,8 +60,10 @@
   --texto: #f5f5f7;
   --texto-2: #dcdce0;
   --texto-suave: #a8a8ae;
-  --apagado: #8a8a90;
+  --apagado: #a0a0a6;
   --laranja-claro: #3a2117;
+  --laranja-forte: #ff8a5c;
+  --verde: #3ecf83;
   --amarelo-claro: #3a3214;
   --azul-texto: #7fa8ff;
   color-scheme: dark;
@@ -92,7 +96,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 210px; height: 48px; padding-inline: 22px; border: 0; border-radius: 999px; font: 600 15px var(--forte); cursor: pointer; white-space: nowrap; transition: background-color var(--tempo), color var(--tempo), transform var(--tempo), box-shadow var(--tempo); }
 .botao:active { transform: scale(.97); }
 .botao.primario { background: var(--laranja); color: #fff; box-shadow: 0 8px 20px -10px var(--laranja); }
-.botao.primario:hover { background: var(--laranja-forte); }
+.botao.primario:hover { background: #b32d00; }
 .botao.amarelo { background: var(--amarelo); color: #1d1d1f; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 50%); }
 .botao.amarelo:hover { background: #ffe14d; }
 .botao.secundario { background: var(--cartao); color: var(--laranja-forte); box-shadow: inset 0 0 0 1.5px var(--laranja); }
@@ -101,7 +105,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .link:hover { color: var(--vermelho); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ───── Topo laranja com a busca grande ───── */
-.topo { position: sticky; top: 0; z-index: 20; background: linear-gradient(90deg, #ff7a00, #ff4a1c 55%, #f0262b); color: #fff; box-shadow: 0 2px 10px -4px rgb(0 0 0 / 30%); }
+.topo { position: sticky; top: 0; z-index: 20; background: #d93a00; color: #fff; box-shadow: 0 2px 10px -4px rgb(0 0 0 / 30%); }
 .topo-linha { display: flex; align-items: center; gap: 16px; height: 64px; padding-inline: 24px; width: min(1320px, 100%); margin-inline: auto; }
 .marca { display: inline-flex; align-items: baseline; gap: 6px; font: 800 21px/1 var(--forte); letter-spacing: .02em; white-space: nowrap; }
 .marca small { font: 600 13px var(--forte); letter-spacing: .01em; opacity: .92; }
@@ -128,10 +132,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 /* ───── Abertura laranja com a roleta 3D ───── */
 .palco > div:last-child { position: relative; z-index: 2; align-self: end; display: grid; justify-items: center; width: 100%; }
 .palco { position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: center; height: clamp(520px, 72svh, 700px); padding: 34px 24px 26px; overflow: hidden; color: #fff; isolation: isolate; contain: layout paint;
-  background:
-    radial-gradient(60% 55% at 12% 10%, rgb(255 208 0 / 55%), transparent 70%),
-    radial-gradient(55% 60% at 92% 85%, rgb(229 32 46 / 70%), transparent 70%),
-    linear-gradient(160deg, #ff8a00 0%, #ff5a1f 45%, #f0262b 100%); /* taste-skill-ignore: abertura colorida de loja de promoção */ }
+  background: #d93a00; }
 .palco::before { content: ""; position: absolute; inset: 0; z-index: 0; opacity: .16; background-image: radial-gradient(#fff 1.2px, transparent 1.4px); background-size: 22px 22px; }
 .palco-texto { position: relative; z-index: 2; text-align: center; }
 .palco-selo { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #1d1d1f; color: var(--amarelo); font: 700 13px var(--forte); letter-spacing: .04em; text-transform: uppercase; }
@@ -149,7 +150,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .anel-cena.arrastando { cursor: grabbing; }
 .anel { transition: opacity .5s; }
 .anel.trocando { opacity: 0; }
-.anel { position: relative; width: var(--carta); height: calc(var(--carta) * 1.3); transform-style: preserve-3d; --carta: clamp(140px, 13vw, 190px); margin-top: 7vh; }
+.anel { position: relative; width: var(--carta); height: calc(var(--carta) * 1.3); transform-style: preserve-3d; --carta: clamp(140px, 13vw, 190px); margin-top: 1vh; }
 .carta { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: var(--raio-grande); overflow: hidden; background: #fff; color: #1d1d1f; backface-visibility: hidden; will-change: transform, opacity; box-shadow: 0 20px 40px -18px rgb(90 10 0 / 55%); }
 .carta img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 14px; pointer-events: none; }
 .carta-rodape { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px 10px; background: #fff; border-top: 1px solid #f0f0f0; }
@@ -196,7 +197,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .vitrine { margin-top: 16px; padding: 18px 20px 20px; border-radius: var(--raio-grande); background: var(--cartao); box-shadow: var(--sombra); }
 .titulo-secao { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .titulo-secao h2 { font-size: clamp(19px, 2vw, 24px); line-height: 1.2; letter-spacing: -.01em; }
-.titulo-secao > span { color: var(--texto-suave); font-size: 13.5px; }
+.titulo-secao > span:not(.relogio) { color: var(--texto-suave); font-size: 13.5px; }
 .loja-titulo { display: inline-flex; align-items: center; gap: 10px; }
 .loja-logo { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; flex: none; }
 .loja-titulo .loja-logo { width: 30px; height: 30px; border-radius: 8px; }
@@ -225,7 +226,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .cartao-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 16px; mix-blend-mode: multiply; transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
 .cartao:hover .cartao-foto img { transform: translateZ(30px) scale(1.05); }
 .selo-desconto { position: absolute; top: 0; left: 0; padding: 6px 10px 6px 9px; border-radius: 0 0 12px 0; background: var(--vermelho); color: #fff; font: 700 14px/1 var(--forte); }
-.selo-desconto small { display: block; margin-top: 1px; font-size: 9.5px; letter-spacing: .06em; }
+.selo-desconto small { display: block; margin-top: 1px; font-size: 12px; letter-spacing: .04em; }
 .cartao-corpo { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 12px; flex: 1; }
 .cartao-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--texto-suave); white-space: nowrap; }
 .loja { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--texto-2); }
@@ -236,7 +237,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .precos { display: flex; flex-direction: column; margin-top: auto; }
 .preco { order: 2; font: 700 21px/1.15 var(--forte); color: var(--laranja-forte); }
 .preco-de { order: 1; color: var(--apagado); text-decoration: line-through; font-size: 12.5px; }
-.preco-em { color: var(--apagado); font-size: 11.5px; line-height: 1.35; }
+.preco-em { color: var(--apagado); font-size: 12px; line-height: 1.35; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 5px; min-height: 20px; }
 .etiqueta { padding: 1px 7px; border-radius: 5px; background: var(--superficie); font-size: 12px; font-weight: 500; color: var(--texto-suave); }
 .etiqueta.oficial { background: #d0011b; color: #fff; font-weight: 600; }
@@ -245,7 +246,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .etiqueta.nota b { color: #f5a300; }
 .cupom { position: relative; z-index: 2; display: inline-flex; align-items: center; padding: 1px 7px; border: 1px dashed var(--laranja); border-radius: 5px; background: var(--laranja-claro); color: var(--laranja-forte); font-size: 12px; font-weight: 700; cursor: pointer; }
 .ir { display: flex; align-items: center; justify-content: center; height: 38px; margin-top: 4px; border-radius: 999px; background: var(--laranja); color: #fff; font: 600 14px var(--forte); transition: background-color var(--tempo); }
-.cartao:hover .ir { background: var(--laranja-forte); }
+.cartao:hover .ir { background: #b32d00; }
 
 .vazio { padding: 56px 0; text-align: center; color: var(--texto-suave); }
 .mais { display: flex; justify-content: center; margin-top: 28px; }
@@ -264,7 +265,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .cupom-acoes .link { font-size: 13px; }
 
 /* ───── Oferta relâmpago: faixa vermelha com contagem até a meia-noite ───── */
-.relampago { margin-top: 16px; padding: 18px 20px 20px; border-radius: var(--raio-grande); background: linear-gradient(100deg, #e5202e, #ff5a1f 70%, #ff8a00); /* taste-skill-ignore: faixa de oferta relâmpago */ box-shadow: var(--sombra); }
+.relampago { margin-top: 16px; padding: 18px 20px 20px; border-radius: var(--raio-grande); background: #b32d00; box-shadow: var(--sombra); }
 .relampago .titulo-secao h2 { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; }
 .relampago .titulo-secao h2 svg { width: 24px; height: 24px; fill: var(--amarelo); stroke: none; }
 .relogio { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / 22%); color: #fff; font-size: 13px; font-weight: 600; }
@@ -273,7 +274,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .economia { order: 3; font-size: 12px; font-weight: 700; color: var(--verde); }
 
 /* ───── Chamada do Telegram: iPhone em 3D com o grupo de verdade na tela ───── */
-.chamada { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 48px; margin-top: 48px; padding: 56px max(24px, calc((100vw - 1320px) / 2 + 24px)); background: linear-gradient(135deg, #2aabee, #1b7fc4); /* taste-skill-ignore: cor do Telegram */ color: #eaf6ff; overflow: hidden; }
+.chamada { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 48px; margin-top: 48px; padding: 56px max(24px, calc((100vw - 1320px) / 2 + 24px)); background: #0b6fa4; color: #eaf6ff; overflow: hidden; }
 .chamada h2 { color: #fff; font-size: clamp(30px, 4vw, 54px); font-weight: 800; line-height: 1.04; letter-spacing: -.02em; max-width: 13ch; }
 .chamada-texto > p { margin: 18px 0 28px; font-size: 18px; line-height: 1.55; color: #eaf6ff; max-width: 40ch; }
 .chamada .botao.primario { background: #fff; color: #1b7fc4; box-shadow: 0 12px 26px -12px rgb(0 0 0 / 45%); }
@@ -432,7 +433,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .painel, .vitrine, .relampago { margin-top: 12px; padding: 14px 12px 16px; border-radius: 12px; }
   .atalhos-grade { display: flex; overflow-x: auto; gap: 12px; margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; }
   .atalhos-grade::-webkit-scrollbar { display: none; }
-  .atalho { flex: none; width: 72px; }
+  .atalho { flex: none; width: 104px; }
   .atalho-foto { width: 62px; height: 62px; }
   .lojas-grade { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .loja-bloco { padding: 12px; column-gap: 9px; }
@@ -441,7 +442,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .secao { padding-top: 22px; }
   .titulo-secao { flex-wrap: wrap; }
   .titulo-secao h2 { font-size: 19px; }
-  .titulo-secao .link, .titulo-secao > span { white-space: nowrap; font-size: 13px; }
+  .titulo-secao .link, .titulo-secao > span:not(.relogio) { white-space: nowrap; font-size: 13px; }
   .relogio { font-size: 12px; }
   .ordenar span { display: none; }
   .fichas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
@@ -456,7 +457,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .cartao-titulo { font-size: 13px; }
   .preco { font-size: 18px; }
   .selo-desconto { font-size: 13px; padding: 5px 8px; }
-  .ir { height: 34px; font-size: 13px; }
+  .ir { height: 44px; font-size: 14px; }
   .chamada { margin-top: 32px; gap: 8px; }
   .chamada-texto > p { font-size: 16px; }
   .chamada-celular { min-height: 560px; }
@@ -475,3 +476,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .surge { opacity: 1; translate: none; }
 }
+
+/* 26/12/2026: aviso de afiliado antes das ofertas e foco visível no topo laranja */
+.publicidade { margin: 0; padding: 10px 16px; background: var(--cartao); border-bottom: 1px solid var(--borda); color: var(--texto-suave); font-size: 13px; text-align: center; }
+.topo :focus-visible, .palco :focus-visible, .relampago .titulo-secao :focus-visible { outline-color: #fff; }
+.carta-preco, .topo-busca svg, .cupom-acoes .cupom { color: #c93a0a; }

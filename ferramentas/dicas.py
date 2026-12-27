@@ -30,11 +30,11 @@ FONTE = SITE.parent / "dicas-fonte"
 SAIDA = SITE / "dicas"
 DOM = "https://diegola.com.br"
 TELEGRAM = "https://t.me/promocoestecnologia"
-VERSAO = "3"
+VERSAO = "4"
 
 NICHOS = {
-    "eletronicos": ("Eletrônicos: guias de compra", "#ff5a1f"),
-    "promo": ("Promoções e cupons", "#ff5a1f"),
+    "eletronicos": ("Eletrônicos: guias de compra", "#d93a00"),
+    "promo": ("Promoções e cupons", "#d93a00"),
 }
 ORDEM = ["eletronicos", "promo"]
 # nichos desligados em 08/12/2026 (site só de promoções): o artigo vira redirecionamento
@@ -225,10 +225,10 @@ RODAPE = ('<footer class="rodape"><div class="w"><span>© 2026 Diegola · Preço
           '<script src="/assets/contador.js?v=1" defer></script>')
 CABECA = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
           '<link rel="icon" type="image/png" href="/assets/logo-64.png"><link rel="apple-touch-icon" href="/assets/logo-192.png">'
-          '<meta name="theme-color" content="#ff5a1f">'
+          '<meta name="theme-color" content="#d93a00">'
           '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap">'
-          f'<link rel="stylesheet" href="/assets/site.css?v=2"><link rel="stylesheet" href="/dicas/dicas.css?v={VERSAO}"><link rel="stylesheet" href="/assets/eletro.css?v=2">')
+          f'<link rel="stylesheet" href="/assets/site.css?v=3"><link rel="stylesheet" href="/dicas/dicas.css?v={VERSAO}"><link rel="stylesheet" href="/assets/eletro.css?v=3">')
 
 
 def pagina(meta, todos):
@@ -256,6 +256,7 @@ def pagina(meta, todos):
     indice = ""
     if len(toc) >= 3:
         indice = '<nav class="indice" aria-label="Neste artigo"><b>Neste artigo</b><ol>' + "".join(f'<li><a href="#{i}">{inline(t)}</a></li>' for i, t in toc) + "</ol></nav>"
+    todos = [a for a in todos if not a.get("vencido")]  # não indicar data que já passou
     irmaos = [a for a in todos if a["slug"] != meta["slug"] and a["nicho"] == nicho][:4]
     if not irmaos:
         irmaos = [a for a in todos if a["slug"] != meta["slug"]][:3]
@@ -294,11 +295,11 @@ def pagina(meta, todos):
 
 def hub(todos):
     grupos = ""
-    for n in ORDEM:
-        arts = [a for a in todos if a["nicho"] == n]
+    blocos = [(n, *NICHOS[n], [a for a in todos if a["nicho"] == n and not a.get("vencido")]) for n in ORDEM]
+    blocos.append(("passadas", "Datas que já passaram", "#6b6b70", [a for a in todos if a.get("vencido")]))
+    for n, nome, cor, arts in blocos:
         if not arts:
             continue
-        nome, cor = NICHOS[n]
         grupos += (f'<section class="grupo" id="{n}" style="--cor:{cor}"><h2>{esc(nome)}</h2><div class="cards">' + "".join(
             f'<a class="card-dica" href="/dicas/{a["slug"]}/"><b>{esc(a["titulo"])}</b><p>{esc(a["descricao"])}</p><span class="ir">Ler →</span></a>' for a in arts) + "</div></section>")
     itens = [{"@type": "ListItem", "position": i + 1, "url": f"{DOM}/dicas/{a['slug']}/", "name": a["titulo"]} for i, a in enumerate(todos)]
@@ -374,7 +375,7 @@ def gerar_llms(todos):
          f"- [Todos os eletrônicos em promoção]({DOM}/ofertas/): as melhores ofertas de cada categoria."]
     l += [f"- [{c[2]}]({DOM}/ofertas/{c[0]}/)" for c in CATEGORIAS]
     l += ["", "## Páginas principais", "",
-         f"- [Promoções de hoje]({DOM}/promocoes/): todas as ofertas e cupons válidos.",
+         f"- [Promoções de hoje]({DOM}/promocoes/): todas as ofertas.",
          f"- [Dicas]({DOM}/dicas/): todos os artigos.",
          f"- [Sobre]({DOM}/sobre/): quem faz o site e contato.",
          f"- [Grupo Diegola Promoções no Telegram]({TELEGRAM}): as ofertas e cupons na hora que aparecem, grátis."]

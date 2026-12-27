@@ -228,7 +228,7 @@ CABECA = ('<meta charset="utf-8"><meta name="viewport" content="width=device-wid
           '<meta name="theme-color" content="#d93a00">'
           '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap">'
-          f'<link rel="stylesheet" href="/assets/site.css?v=3"><link rel="stylesheet" href="/dicas/dicas.css?v={VERSAO}"><link rel="stylesheet" href="/assets/eletro.css?v=3">')
+          f'<link rel="stylesheet" href="/assets/site.css?v=4"><link rel="stylesheet" href="/dicas/dicas.css?v={VERSAO}"><link rel="stylesheet" href="/assets/eletro.css?v=4">')
 
 
 def pagina(meta, todos):

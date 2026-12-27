@@ -113,7 +113,11 @@ footer.rodape a:hover { color: var(--texto); }
   .painel .acoes { margin-top: 16px; }
   .painel .acoes .bt { width: 100%; }
   .p-promo small { margin-top: 12px; }
-  .vitrine-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vitrine-mini { gap: 6px; margin-inline: -10px; }
+  .vitrine-mini .item { padding: 8px; }
+  .vitrine-mini .nome { font-size: 12px; }
+  .vitrine-mini .valor { font-size: 14px; }
+  .vitrine-mini .onde { font-size: 12px; }
   .faixa-tg { margin: 0 12px 24px; padding: 20px; }
   .faixa-tg .bt { width: 100%; }
 }

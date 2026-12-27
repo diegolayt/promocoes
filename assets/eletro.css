@@ -29,3 +29,5 @@
 .pagina-ofertas .cab h2{margin-bottom:16px}
 .pagina-ofertas .cab h2 a{text-decoration:none}
 @media(max-width:820px){.chips-eletro{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.chips-eletro a{flex:none}}
+.card .ver-preco{font:600 14px Poppins,sans-serif;color:#c93a0a}
+.pagina-ofertas .cab h2{font-size:24px}

@@ -15,7 +15,7 @@ Uso:
   python ofertas_estaticas.py --publicar   gera e envia pro GitHub (diegolayt/promocoes)
 """
 import html, json, math, re, subprocess, sys, time, unicodedata, urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -172,7 +172,7 @@ def carregar():
             except (TypeError, ValueError):
                 continue
             link, titulo = x.get("link") or "", (x.get("titulo") or "").strip()
-            if not (preco > 0 and link.startswith("http") and titulo and x.get("loja") in LOJAS and x.get("imagem")):
+            if not (preco > 0 and link_da_loja(link, x.get("loja")) and titulo and x.get("loja") in LOJAS and x.get("imagem")):
                 continue
             quando = x.get("publicadoEm") or x.get("precoEm") or ""
             try:
@@ -191,12 +191,44 @@ def carregar():
                 de = 0
             de = de if de > preco else 0
             off = round((1 - preco / de) * 100) if de else 0
-            if off > 85:  # "de" inflado demais não é desconto de verdade
+            if off > 70:  # "de" inflado pelo vendedor: a oferta fica, sem o desconto
+                de = off = 0
+            if acima_do_teto(sem_acento(titulo), preco):
                 continue
-            saida.append({"titulo": titulo, "t": sem_acento(titulo), "loja": x["loja"], "link": link, "imagem": x["imagem"], "preco": preco,
+            saida.append({"titulo": titulo, "t": sem_acento(titulo), "loja": x["loja"], "link": link, "imagem": foto_leve(x["imagem"]), "preco": preco,
                           "de": de, "off": off, "nota": float(x.get("nota") or 0), "vendidos": int(float(x.get("vendidos") or 0)),
                           "oficial": bool(x.get("lojaOficial")), "quando": dt})
     return saida
+
+
+# Mesmas travas do promocoes/app.js: mudou aqui, mude lá.
+DOMINIOS = {"mercadolivre": ("mercadolivre.com.br", "mercadolivre.com", "meli.la"), "amazon": ("amazon.com.br", "amzn.to"),
+            "shopee": ("shopee.com.br", "shope.ee"), "kabum": ("kabum.com.br",), "magalu": ("magazineluiza.com.br", "magazinevoce.com.br", "magalu.com")}
+# Preço máximo para ser chamado de promoção, por placa (tabela do guia placa-de-video-custo-beneficio, 26/12/2026).
+TETO_DE_PRECO = [(r"rtx ?5060 ?ti.*16 ?gb", 5600), (r"rtx ?5060 ?ti", 4600), (r"rtx ?5060", 3800), (r"rtx ?5070(?! ?ti)", 7000),
+                 (r"rx ?9070(?! ?xt)", 7000), (r"rx ?9060 ?xt.*16 ?gb", 4600), (r"rx ?7600(?! ?xt)", 3000), (r"rx ?9050", 2720), (r"rtx ?3050", 1760)]
+
+
+def link_da_loja(link, loja):
+    """Só link https da própria loja: feed adulterado não leva o visitante para outro site."""
+    u = urlparse(link)
+    h = u.hostname or ""
+    return u.scheme == "https" and any(h == d or h.endswith("." + d) for d in DOMINIOS.get(loja, ()))
+
+
+def acima_do_teto(t, preco):
+    if re.search(r"notebook|laptop|\bpc\b|computador", t):
+        return False
+    return next((preco > teto for placa, teto in TETO_DE_PRECO if re.search(placa, t)), False)
+
+
+def foto_leve(url):
+    """Miniatura da loja: a foto original passa de 1 MB."""
+    if re.fullmatch(r"https://(cf\.shopee\.com\.br|down-br\.img\.susercontent\.com)/file/[\w-]+", url):
+        return url + "_tn.webp"
+    if "mlstatic.com" in url:
+        return re.sub(r"-F\.(jpg|webp)$", "-O.webp", url)
+    return url.replace("._AC_SL500_.", "._AC_SL300_.")
 
 
 RESERVA = {k: f"/assets/lojas/{k}.png" for k in ("amazon", "shopee", "mercadolivre", "kabum", "magalu")}
@@ -212,15 +244,16 @@ def tamanho_foto(url):
 
 
 def acertar_foto(o):
-    """Foto do Telegram (telesco.pe) expira em 1 a 2 dias: usa a da Amazon pelo código do produto, ou o logo da loja."""
+    """Foto do Telegram (telesco.pe) expira em 1 a 2 dias e traz a arte de outros canais: usa a da Amazon pelo código
+    do produto. Sem foto da loja, a oferta não entra."""
     if "telesco.pe" not in o["imagem"]:
         return
     m = re.search(r"/dp/(\w{10})", o["link"])
     amz = f"https://m.media-amazon.com/images/P/{m.group(1)}.01._SL300_.jpg" if m else ""
-    if amz and tamanho_foto(amz) > 1500:  # sem foto, a Amazon devolve um gif de 43 bytes
-        o["imagem"] = amz
-    elif tamanho_foto(o["imagem"]) < 1500:
-        o["imagem"] = RESERVA[o["loja"]]
+    t = tamanho_foto(amz) if amz else 0
+    # sem foto, a Amazon devolve um gif de 43 bytes; 0 = falhou a rede agora
+    o["imagem"] = amz if t > 1500 else ""
+    o["sem_foto"] = m.group(1) if m and 0 < t <= 1500 else ""
 
 
 def reserva(o):
@@ -239,13 +272,32 @@ def da_categoria(todas, cat):
     return sorted(lista, key=pontos, reverse=True)
 
 
+def numeros(o):
+    """Nota e vendas, só quando a loja informa."""
+    p = [f'★ {str(round(o["nota"], 1)).replace(".", ",")}'] if o["nota"] >= 4 else []
+    if o["vendidos"] >= 100:
+        p.append(f'{o["vendidos"] // 1000} mil+ vendidos' if o["vendidos"] >= 1000 else f'{o["vendidos"]}+ vendidos')
+    return " · ".join(p)
+
+
+def vitrine_topo(ofertas):
+    """As 6 ofertas do topo da home, já no HTML e com link direto pro produto."""
+    return "".join(
+        f'<a class="item" href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">'
+        f'<img src="{esc(o["imagem"])}" alt="" {reserva(o)}referrerpolicy="no-referrer" width="160" height="160">'
+        + (f'<span class="off">-{o["off"]}%</span>' if o["off"] >= 5 else "") +
+        f'<span class="nome">{esc(o["titulo"])}</span><span class="valor">{real(o["preco"])}</span><span class="onde">{LOJAS[o["loja"]]}</span></a>'
+        for o in ofertas)
+
+
 def card(o):
     off = f'<span class="off">-{o["off"]}%</span>' if o["off"] >= 5 else ""
     de = f"<s>{real(o['de'])}</s>" if o["de"] else ""
+    prova = f'<span class="prova">{numeros(o)}</span>' if numeros(o) else ""
     return (f'<a class="card" href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">{off}'
             f'<div class="foto"><img src="{esc(o["imagem"])}" alt="{esc(o["titulo"][:90])}" {reserva(o)}loading="lazy" referrerpolicy="no-referrer" width="300" height="300"></div>'
             f'<div class="info"><span class="loja">{LOJAS[o["loja"]]}</span><span class="nome">{esc(o["titulo"])}</span>'
-            f'<div class="valor"><b>{real(o["preco"])}</b>{de}</div></div></a>')
+            f'{prova}<div class="valor"><b>{real(o["preco"])}</b>{de}</div></div></a>')
 
 
 def cartao_promo(o):
@@ -258,7 +310,7 @@ def cartao_promo(o):
             f'<div class="cartao-corpo"><div class="cartao-meta"><span class="loja">{LOJAS[o["loja"]]}</span></div>'
             f'<h3 class="cartao-titulo"><a href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">{esc(o["titulo"])}</a></h3>'
             f'<div class="etiquetas">{nota}</div><div class="precos"><span class="preco">{real(o["preco"])}</span>{de}{eco}</div>'
-            f'<span class="ir" aria-hidden="true">Ver na {LOJAS[o["loja"]]}</span></div></article>')
+            f'<span class="ir" aria-hidden="true">Ver oferta</span></div></article>')
 
 
 def chips(ativo=""):
@@ -280,9 +332,8 @@ def pagina_categoria(cat, lista, cabeca, topo, rodape, org):
     maior = max((o["off"] for o in top), default=0)
     menor = min((o["preco"] for o in top), default=0)
     if top:
-        resposta = (f"{len(top)} {'oferta' if len(top) == 1 else 'ofertas'} de {minusc(curto)} em {quando}, a partir de {real(menor)}, na {' e na '.join(lojas)}"
-                    + (f", com até {maior}% abaixo do preço anterior informado pela loja" if maior >= 5 else "")
-                    + ". Primeiro vem o que tem maior desconto, boa nota e mais vendas.")
+        resposta = (f"{len(top)} {'oferta' if len(top) == 1 else 'ofertas'} de {minusc(curto)} a partir de {real(menor)}. Lojas: {', '.join(lojas)}."
+                    + (f" Até {maior}% abaixo do preço anterior informado pela loja." if maior >= 5 else ""))
     else:
         resposta = f"Nenhuma oferta de {minusc(curto)} passou no nosso filtro em {quando}. Veja abaixo o que conferir antes de comprar."
     ld = json.dumps({"@context": "https://schema.org", "@graph": [org, {
@@ -310,7 +361,7 @@ def pagina_categoria(cat, lista, cabeca, topo, rodape, org):
 <meta property="og:title" content="{esc(titulo)}"><meta property="og:description" content="{esc(desc[:160])}"><meta property="og:image" content="{esc(capa)}">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{ld}</script>
-</head><body style="--cor:#ff5a1f">
+</head><body style="--cor:#d93a00">
 {topo.format(d='')}
 <main class="w artigo pagina-ofertas">
 <nav class="trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/promocoes/">Promoções</a> › {esc(curto)}</nav>
@@ -354,12 +405,13 @@ def pagina_hub(por_cat, cabeca, topo, rodape, org):
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Diegola"><meta property="og:title" content="Eletrônicos em promoção hoje"><meta property="og:image" content="{DOM}/assets/logo-v2.png">
 <script type="application/ld+json">{ld}</script>
-</head><body style="--cor:#ff5a1f">
+</head><body style="--cor:#d93a00">
 {topo.format(d='')}
 <main class="w artigo pagina-ofertas">
 <nav class="trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/promocoes/">Promoções</a> › Eletrônicos</nav>
 <header class="cab-artigo"><span class="tag">Ofertas</span><h1>Eletrônicos em promoção hoje</h1>
-<p class="linha-fina">As melhores ofertas de celular, PC e games de hoje, {quando}, separadas por categoria, com preço e loja.</p></header>
+<p class="linha-fina">As melhores ofertas de celular, PC e games de hoje, {quando}, separadas por categoria, com preço e loja.</p>
+<p class="aviso-afiliado">Publicidade: links de afiliado. Se você comprar, podemos receber comissão, sem custo extra.</p></header>
 {chips()}
 {blocos}
 </main>
@@ -379,20 +431,28 @@ def guias_home():
     return f'<h3>Guias de compra</h3><ul class="guias-home">{"".join(links)}</ul>'
 
 
-def bloco_vitrine(por_cat, n=8, origem="home"):
-    """Bloco curto (chips + melhores ofertas de eletrônicos) pra home."""
-    mistura, usados = [], set()
+def misturar(por_cat, n, usados):
+    """n ofertas revezando as categorias, sem repetir as que já estão em `usados`."""
+    mistura, por_loja = [], {}
     rodada = 0
     while len(mistura) < n and rodada < 6:
         for cat in CATEGORIAS:
-            l = [o for o in por_cat[cat[0]] if o["link"] not in usados]
+            l = [o for o in por_cat[cat[0]] if o["link"] not in usados and o["preco"] <= 5000]
             if rodada < len(l) and len(mistura) < n:
-                o = l[0]
+                # entre as 6 melhores da categoria, a da loja que menos apareceu (senão só dava Shopee)
+                o = min(l[:6], key=lambda x: por_loja.get(x["loja"], 0))
+                por_loja[o["loja"]] = por_loja.get(o["loja"], 0) + 1
                 usados.add(o["link"]); mistura.append(o)
         rodada += 1
+    return mistura
+
+
+def bloco_vitrine(por_cat, n=8, origem="home", usados=()):
+    """Bloco curto (chips + melhores ofertas de eletrônicos) pra home."""
+    mistura = misturar(por_cat, n, set(usados))
     _, quando = agora_txt()
     return (f'<section class="ao-vivo ofertas vitrine-eletro"><div class="cab"><div class="olho">Atualizado em {quando}</div>'
-            f'<h2>Eletrônicos em promoção hoje</h2></div>{chips()}<div class="grade">{"".join(card(o) for o in mistura)}</div>'
+            f'<h2>Mais eletrônicos em promoção</h2></div>{chips()}<div class="grade">{"".join(card(o) for o in mistura)}</div>'
             f'<a class="mais" href="/ofertas/?src={origem}">Ver todos os eletrônicos em promoção →</a>'
             + guias_home() +
             '<p class="aviso">Links de afiliado: você paga o mesmo e uma parte ajuda o site. Confira o preço final na loja.</p></section>')
@@ -403,17 +463,15 @@ def sem_hora(t):
     return re.sub(r'\d{2}/\d{2}/\d{4} às \d+h\d{2}|"dateModified": "[^"]*"', "", t)
 
 
-MARCA = re.compile(r"<!--ELETRONICOS:inicio-->.*?<!--ELETRONICOS:fim-->", re.S)
-
-
-def preencher(arq, conteudo):
+def preencher(arq, conteudo, nome="ELETRONICOS"):
     if not arq.exists():
         return False
     t = arq.read_text(encoding="utf-8")
-    if not MARCA.search(t):
+    marca = re.compile(rf"<!--{nome}:inicio-->.*?<!--{nome}:fim-->", re.S)
+    if not marca.search(t):
         print("  aviso: sem marcador em", arq)
         return False
-    arq.write_text(MARCA.sub(lambda _: "<!--ELETRONICOS:inicio-->" + conteudo + "<!--ELETRONICOS:fim-->", t), encoding="utf-8")
+    arq.write_text(marca.sub(lambda _: f"<!--{nome}:inicio-->{conteudo}<!--{nome}:fim-->", t), encoding="utf-8")
     return True
 
 
@@ -442,8 +500,12 @@ def main():
         sys.exit(f"ERRO: só {len(todas)} ofertas válidas (mínimo {MINIMO_OFERTAS}). Nada foi alterado.")
     por_cat = {c[0]: da_categoria(todas, c) for c in CATEGORIAS}
     with ThreadPoolExecutor(12) as grupo:  # em paralelo: uma por uma levava minutos
-        list(grupo.map(acertar_foto, {id(o): o for l in por_cat.values() for o in l[:POR_PAGINA]}.values()))
-    arquivos, iguais = [], set()
+        list(grupo.map(acertar_foto, todas))
+    por_cat = {k: [o for o in l if o["imagem"]] for k, l in por_cat.items()}
+    # O promocoes/app.js lê esta lista para não mostrar oferta sem foto.
+    sem_foto = SITE / "ofertas" / "sem-foto.json"
+    sem_foto.write_text(json.dumps(sorted({o["sem_foto"] for o in todas if o.get("sem_foto")})), encoding="utf-8")
+    arquivos, iguais = [(sem_foto, "ofertas/sem-foto.json")], set()
 
     def gravar(arq, texto, url):
         if arq.exists() and sem_hora(arq.read_text(encoding="utf-8")) == sem_hora(texto):
@@ -458,7 +520,10 @@ def main():
         print(f"  {c[0]:<15} {len(por_cat[c[0]]):>4} ofertas")
     gravar(SITE / "ofertas" / "index.html", pagina_hub(por_cat, CABECA, TOPO, RODAPE, ORG), DOM + "/ofertas/")
     arquivos.append((SITE / "ofertas" / "index.html", "ofertas/index.html"))
-    if preencher(SITE / "index.html", bloco_vitrine(por_cat, 8, "home")):
+    usados = set()
+    topo_home = misturar(por_cat, 6, usados)
+    preencher(SITE / "index.html", vitrine_topo(topo_home), "TOPO")
+    if preencher(SITE / "index.html", bloco_vitrine(por_cat, 8, "home", usados)):
         arquivos.append((SITE / "index.html", "index.html"))
     if preencher(SITE / "promocoes" / "index.html", "".join(cartao_promo(o) for o in sorted(
             [o for c in CATEGORIAS for o in por_cat[c[0]][:3]], key=pontos, reverse=True))):

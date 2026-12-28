@@ -257,7 +257,10 @@ def pagina(meta, todos):
     if len(toc) >= 3:
         indice = '<nav class="indice" aria-label="Neste artigo"><b>Neste artigo</b><ol>' + "".join(f'<li><a href="#{i}">{inline(t)}</a></li>' for i, t in toc) + "</ol></nav>"
     todos = [a for a in todos if not a.get("vencido")]  # não indicar data que já passou
-    irmaos = [a for a in todos if a["slug"] != meta["slug"] and a["nicho"] == nicho][:4]
+    # rodízio: cada guia indica os 6 seguintes, para todos receberem links (antes os 4 primeiros levavam tudo)
+    grupo = [a for a in todos if a["nicho"] == nicho]
+    i = next((k for k, a in enumerate(grupo) if a["slug"] == meta["slug"]), -1)
+    irmaos = [a for a in grupo[i + 1:] + grupo[:max(i, 0)]][:6]
     if not irmaos:
         irmaos = [a for a in todos if a["slug"] != meta["slug"]][:3]
     leia = ""
@@ -302,7 +305,7 @@ def hub(todos):
             continue
         grupos += (f'<section class="grupo" id="{n}" style="--cor:{cor}"><h2>{esc(nome)}</h2><div class="cards">' + "".join(
             f'<a class="card-dica" href="/dicas/{a["slug"]}/"><b>{esc(a["titulo"])}</b><p>{esc(a["descricao"])}</p><span class="ir">Ler →</span></a>' for a in arts) + "</div></section>")
-    itens = [{"@type": "ListItem", "position": i + 1, "url": f"{DOM}/dicas/{a['slug']}/", "name": a["titulo"]} for i, a in enumerate(todos)]
+    itens = [{"@type": "ListItem", "position": i + 1, "url": f"{DOM}/dicas/{a['slug']}/", "name": a["titulo"]} for i, a in enumerate(a for a in todos if not a.get("vencido"))]
     ld = json.dumps({"@context": "https://schema.org", "@graph": [ORG, {
         "@type": "CollectionPage", "name": "Dicas Diegola", "url": DOM + "/dicas/", "inLanguage": "pt-BR",
         "isPartOf": {"@id": DOM + "/#site"}, "publisher": {"@id": DOM + "/#org"},

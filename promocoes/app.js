@@ -150,7 +150,7 @@ function fotoLeve(url, link) {
 // placas de vídeo, 26/12/2026). Mais caro que isso não entra. Igual em ofertas_estaticas.py.
 const TETO_DE_PRECO = [
   [/rtx ?5060 ?ti.*16 ?gb/, 5600], [/rtx ?5060 ?ti/, 4600], [/rtx ?5060/, 3800], [/rtx ?5070(?! ?ti)/, 7000],
-  [/rx ?9070(?! ?xt)/, 7000], [/rx ?9060 ?xt.*16 ?gb/, 4600], [/rx ?7600(?! ?xt)/, 3000], [/rx ?9050/, 2720], [/rtx ?3050/, 1760],
+  [/rx ?9070(?! ?xt)/, 7000], [/rx ?9060 ?xt.*16 ?gb/, 4600], [/rx ?7600(?! ?xt)/, 3000], [/rx ?9050/, 2720], [/rtx ?3050/, 1760], [/rtx ?3060(?! ?ti)/, 3100],
 ];
 function acimaDoTeto(titulo, preco) {
   const nome = semAcento(titulo);
@@ -965,7 +965,8 @@ function desenhar() {
   if (destaques.length) $("relampago-quando").textContent = `atualizado ${haQuanto(Math.max(...destaques.map((o) => o.publicadoEm)))}`;
 
   $("titulo-lista").textContent = semFiltro ? "Todos os produtos" : `${lista.length} ${lista.length === 1 ? "produto encontrado" : "produtos encontrados"}`;
-  $("grade").replaceChildren(...lista.slice(0, estado.visiveis).map(cartao));
+  // Feeds fora do ar: ficam as ofertas que já vieram no HTML.
+  if (todas.length) $("grade").replaceChildren(...lista.slice(0, estado.visiveis).map(cartao));
   $("vazio").hidden = lista.length > 0 || !todas.length;
   $("mais").hidden = lista.length <= estado.visiveis;
 }
@@ -1014,7 +1015,8 @@ function iniciar() {
   ligarSurgimento();
   ligarIphone();
 
-  $("grade").replaceChildren(...Array.from({ length: 10 }, () => el("div", { class: "esqueleto" })));
+  // O HTML já vem com ofertas prontas: só mostra o esqueleto se a grade estiver vazia ou se houver filtro no endereço.
+  if (location.search || !$("grade").querySelector(".cartao")) $("grade").replaceChildren(...Array.from({ length: 10 }, () => el("div", { class: "esqueleto" })));
   carregar();
   setInterval(() => { if (!document.hidden) carregar(); }, CONFIG.atualizarACadaMs);
 }

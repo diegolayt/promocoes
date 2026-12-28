@@ -38,7 +38,7 @@ ACESSORIO = r"capa|capinha|pel[ií]cula|suporte|cabo|adaptador|case\b|skin|adesi
 CATEGORIAS = [
     ("celular", "Celular", "Celular em promoção hoje",
      r"\b(smartphone|celular|iphone ?1\d|galaxy [asmz]\d|redmi|poco [xfmc]\d|moto g\d|motorola (edge|g\d))",
-     ACESSORIO + r"|fone|smartwatch|rel[oó]gio|lente|power ?bank|bateria externa|trip[eé]|gimbal|carregador|controle|ring light|microfone|bast[aã]o", 300,
+     ACESSORIO + r"|fone|smartwatch|rel[oó]gio|lente|power ?bank|bateria externa|trip[eé]|gimbal|carregador|controle|ring light|microfone|bast[aã]o|\bbml\b", 300,
      ["Para uso comum, 6 GB de RAM e 128 GB são confortáveis, e 8 GB com 256 GB duram mais anos; 4 GB já sofrem com WhatsApp e redes sociais abertos juntos.",
       "Confira se o modelo é a versão global ou nacional (garantia no Brasil) e se vem carregador na caixa.",
       "O preço \"de\" do anúncio nem sempre foi cobrado de verdade: compare com o histórico em um comparador antes de fechar."]),
@@ -58,7 +58,7 @@ CATEGORIAS = [
      r"\bssd\b|\bnvme\b",
      ACESSORIO + r"|gaveta|notebook|\bpc\b|computador|celular|dissipador|cart[aã]o", 80,
      ["SSD NVMe (M.2) é muito mais rápido que SATA, mas só funciona se o PC ou notebook tiver o encaixe M.2 NVMe.",
-      "Para Windows e jogos, 1 TB virou o tamanho com melhor preço por GB.",
+      "Para Windows e jogos, 1 TB é o tamanho mais equilibrado. Para comparar ofertas, veja o preço por GB em cada uma.",
       "Prefira marca conhecida com garantia no Brasil: SSD barato demais de marca desconhecida costuma ter capacidade falsa."]),
     ("mouse", "Mouse", "Mouse em promoção hoje",
      r"\bmouse\b",
@@ -91,7 +91,7 @@ CATEGORIAS = [
       "Notebook com HD (disco comum) no lugar de SSD fica lento: evite mesmo se for mais barato.",
       "Para jogar, o que manda é a placa de vídeo dedicada (RTX ou RX), não só o processador."]),
     ("console", "Console", "Console em promoção hoje: PS5, Xbox e Switch",
-     r"playstation ?5|\bps5\b|xbox series|nintendo switch",
+     r"^(console |bundle |sony |microsoft |novo |video ?game )*(playstation ?5|ps5\b|xbox series|nintendo switch)",  # no começo: "Jogo X - PS5" não é console
      ACESSORIO + r"|controle|jogo|game\b|m[ií]dia|headset|carregador|base|dock|cooler|volante|cart[aã]o|gift|assinatura|ventoinha", 1000,
      ["A versão digital (sem leitor de disco) sai mais barata, mas os jogos só podem ser comprados na loja online.",
       "Compre de loja oficial ou vendedor com muitas vendas: console é alvo comum de anúncio falso.",
@@ -119,7 +119,7 @@ def guia_html(slug):
 titulo_seo = {"celular": "Celular em promoção hoje: ofertas por preço | Diegola",
               "placa-de-video": "Placa de vídeo em promoção hoje: RTX e RX | Diegola"}
 descricao_seo = {"celular": "Celular em promoção hoje, com preço e loja de cada oferta, e o que esperar de RAM, câmera e atualização em cada faixa de preço.",
-                 "placa-de-video": "Placa de vídeo em promoção hoje, com preço e loja, e uma tabela de RTX e RX: memória, consumo e fonte recomendada de cada uma."}
+                 "placa-de-video": "Placa de vídeo em promoção hoje, com preço e loja, e uma tabela de RTX e RX com o menor preço que achamos e a fonte mínima de cada uma."}
 
 
 def texto_extra(slug):
@@ -206,7 +206,8 @@ DOMINIOS = {"mercadolivre": ("mercadolivre.com.br", "mercadolivre.com", "meli.la
             "shopee": ("shopee.com.br", "shope.ee"), "kabum": ("kabum.com.br",), "magalu": ("magazineluiza.com.br", "magazinevoce.com.br", "magalu.com")}
 # Preço máximo para ser chamado de promoção, por placa (tabela do guia placa-de-video-custo-beneficio, 26/12/2026).
 TETO_DE_PRECO = [(r"rtx ?5060 ?ti.*16 ?gb", 5600), (r"rtx ?5060 ?ti", 4600), (r"rtx ?5060", 3800), (r"rtx ?5070(?! ?ti)", 7000),
-                 (r"rx ?9070(?! ?xt)", 7000), (r"rx ?9060 ?xt.*16 ?gb", 4600), (r"rx ?7600(?! ?xt)", 3000), (r"rx ?9050", 2720), (r"rtx ?3050", 1760)]
+                 (r"rx ?9070(?! ?xt)", 7000), (r"rx ?9060 ?xt.*16 ?gb", 4600), (r"rx ?7600(?! ?xt)", 3000), (r"rx ?9050", 2720), (r"rtx ?3050", 1760),
+                 (r"rtx ?3060(?! ?ti)", 3100)]  # 3060: menor preço achado em 28/12/2026 (Terabyte)
 
 
 def link_da_loja(link, loja):
@@ -290,10 +291,25 @@ def vitrine_topo(ofertas):
         for o in ofertas)
 
 
-def card(o):
+def por_gb(o):
+    """Preço por GB de SSD e memória RAM, calculado da capacidade escrita no título."""
+    kit = re.search(r"\b([2-8]) ?x ?(\d+) ?gb", o["t"])
+    gb = max([int(n) * (1000 if u == "tb" else 1) for n, u in re.findall(r"\b(\d+) ?(gb|tb)\b", o["t"])]
+             + ([int(kit[1]) * int(kit[2])] if kit else []), default=0)
+    return f"{real(o['preco'] / gb)} por GB" if gb else ""
+
+
+def nas_lojas(lojas):
+    """['Amazon', 'Mercado Livre'] -> 'na Amazon e no Mercado Livre'"""
+    p = [("no " if l in ("Mercado Livre", "KaBuM!") else "na ") + l for l in lojas[:3]]
+    return ", ".join(p[:-1]) + " e " + p[-1] if len(p) > 1 else p[0]
+
+
+def card(o, com_gb=False):
     off = f'<span class="off">-{o["off"]}%</span>' if o["off"] >= 5 else ""
     de = f"<s>{real(o['de'])}</s>" if o["de"] else ""
-    prova = f'<span class="prova">{numeros(o)}</span>' if numeros(o) else ""
+    linha = " · ".join(x for x in (por_gb(o) if com_gb else "", numeros(o)) if x)
+    prova = f'<span class="prova">{linha}</span>' if linha else ""
     return (f'<a class="card" href="{esc(o["link"])}" target="_blank" rel="sponsored nofollow noopener">{off}'
             f'<div class="foto"><img src="{esc(o["imagem"])}" alt="{esc(o["titulo"][:90])}" {reserva(o)}loading="lazy" referrerpolicy="no-referrer" width="300" height="300"></div>'
             f'<div class="info"><span class="loja">{LOJAS[o["loja"]]}</span><span class="nome">{esc(o["titulo"])}</span>'
@@ -357,12 +373,16 @@ def pagina_categoria(cat, lista, cabeca, topo, rodape, org):
     url = f"{DOM}/ofertas/{slug}/"
     a, quando = agora_txt()
     top = lista[:POR_PAGINA]
+    if slug == "celular":  # "celular até 1500 reais" é a busca que mais traz gente
+        top = sorted(top, key=lambda o: o["preco"] > 1500)
+    ate = sum(o["preco"] <= 1500 for o in top) if slug == "celular" else 0
     lojas = sorted({LOJAS[o["loja"]] for o in top})
     maior = max((o["off"] for o in top), default=0)
     menor = min((o["preco"] for o in top), default=0)
     if top:
         resposta = (f"{len(top)} {'oferta' if len(top) == 1 else 'ofertas'} de {minusc(curto)} a partir de {real(menor)}. Lojas: {', '.join(lojas)}."
-                    + (f" Até {maior}% abaixo do preço anterior informado pela loja." if maior >= 5 else ""))
+                    + (f" Até {maior}% abaixo do preço anterior informado pela loja." if maior >= 5 else "")
+                    + (f" {ate} {'custa' if ate == 1 else 'custam'} até R$ 1.500 e {'aparece' if ate == 1 else 'aparecem'} primeiro." if ate else ""))
     else:
         resposta = f"Nenhuma oferta de {minusc(curto)} passou no nosso filtro em {quando}. Veja abaixo o que conferir antes de comprar."
     ld = json.dumps({"@context": "https://schema.org", "@graph": [org, {
@@ -377,10 +397,10 @@ def pagina_categoria(cat, lista, cabeca, topo, rodape, org):
         seo = titulo[:60]
     if titulo_seo.get(slug):
         seo = titulo_seo[slug]
-    desc = descricao_seo.get(slug) or (f"{curto} em promoção" + (f" na {' e na '.join(lojas[:2])}" if lojas else "")
+    desc = descricao_seo.get(slug) or (f"{curto} em promoção" + (" " + nas_lojas(lojas) if lojas else "")
                                        + ": ofertas com preço, loja e hora da atualização, mais o que conferir antes de comprar.")
     capa = next((o["imagem"] for o in top if "telesco.pe" not in o["imagem"] and o["imagem"].startswith("http")), DOM + "/assets/logo-v2.png")
-    grade = "".join(card(o) for o in top) or '<p>Nenhuma oferta boa dessa categoria agora. Veja as <a href="/promocoes/">promoções de hoje</a>.</p>'
+    grade = "".join(card(o, slug in ("ssd", "memoria-ram")) for o in top) or '<p>Nenhuma oferta boa dessa categoria agora. Veja as <a href="/promocoes/">promoções de hoje</a>.</p>'
     return f"""<!doctype html>
 <html lang="pt-BR"><head>{cabeca}
 <title>{esc(seo)}</title>
@@ -529,7 +549,9 @@ def atualizar_sitemap(iguais=()):
     novas = []
     for u in [f"{DOM}/ofertas/"] + [f"{DOM}/ofertas/{c[0]}/" for c in CATEGORIAS]:
         novas.append(f"  <url><loc>{u}</loc><lastmod>{antes.get(u, hoje) if u in iguais else hoje}</lastmod></url>")
-    t = re.sub(r"(<loc>https://diegola\.com\.br/promocoes/</loc>\s*<lastmod>)[^<]*", r"\g<1>" + hoje, t)
+    for u in (f"{DOM}/", f"{DOM}/promocoes/"):
+        if u not in iguais:
+            t = re.sub(rf"(<loc>{re.escape(u)}</loc>\s*<lastmod>)[^<]*", r"\g<1>" + hoje, t)
     t = t.replace("</urlset>", "\n".join(novas) + "\n</urlset>")
     arq.write_text(t, encoding="utf-8")
 
@@ -569,6 +591,8 @@ def main():
         print(f"  {c[0]:<15} {len(por_cat[c[0]]):>4} ofertas")
     gravar(SITE / "ofertas" / "index.html", pagina_hub(por_cat, CABECA, TOPO, RODAPE, ORG), DOM + "/ofertas/")
     arquivos.append((SITE / "ofertas" / "index.html", "ofertas/index.html"))
+    fixas = {DOM + "/": SITE / "index.html", DOM + "/promocoes/": SITE / "promocoes" / "index.html"}
+    antes = {u: sem_hora(a.read_text(encoding="utf-8")) for u, a in fixas.items()}
     usados = set()
     topo_home = misturar(grupos_home, 9, usados)
     preencher(SITE / "index.html", vitrine_topo(topo_home), "TOPO")
@@ -577,6 +601,7 @@ def main():
     if preencher(SITE / "promocoes" / "index.html", "".join(cartao_promo(o) for o in revezar_lojas(sorted(
             [o for c in CATEGORIAS for o in por_cat[c[0]][:3]], key=pontos, reverse=True)))):
         arquivos.append((SITE / "promocoes" / "index.html", "promocoes/index.html"))
+    iguais |= {u for u, a in fixas.items() if sem_hora(a.read_text(encoding="utf-8")) == antes[u]}
     atualizar_sitemap(iguais)
     arquivos.append((SITE / "sitemap.xml", "sitemap.xml"))
     print(f"ok: {len(arquivos)} arquivos")

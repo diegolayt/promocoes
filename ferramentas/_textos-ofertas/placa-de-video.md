@@ -11,7 +11,9 @@ Preço "de" de anúncio não prova nada. Use esta régua, com os menores preços
 | RTX 5060 Ti 8 GB | R$ 4.600 | 1080p no alto | 600 W |
 | RTX 5070 12 GB | R$ 7.000 | 1440p | 650 W |
 
-Se a oferta estiver igual ou acima disso, não é promoção: é o preço do dia.
+Se a oferta estiver igual ou acima disso, não é promoção: é o preço do dia. Se estiver abaixo, compare com mais uma loja, porque a tabela só olha a KaBuM.
+
+Atenção na memória: a RX 9050 existe em 4 GB e em 8 GB. O preço da tabela é da versão de 8 GB.
 
 ## Dúvidas de quem vai comprar placa de vídeo
 

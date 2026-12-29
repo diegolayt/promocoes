@@ -26,6 +26,7 @@
 ## Artigos: Eletrônicos: guias de compra
 
 - [Placa de vídeo custo-benefício 2026: qual comprar em cada faixa de preço](https://diegola.com.br/dicas/placa-de-video-custo-beneficio/): Placas de vídeo até R$ 3.000, R$ 4.000 e R$ 5.600 comparadas por preço, memória e fonte, com loja e data de cada preço, e o que evitar em cada faixa.
+- [Volta às aulas 2027: qual notebook, mouse e fone comprar pra estudar](https://diegola.com.br/dicas/volta-as-aulas/): Quanto de memória e SSD o notebook pra estudar precisa, o que muda por curso, qual mouse e fone levar, o que evitar e as ofertas de hoje.
 - [Fonte de 450W, 500W ou 550W aguenta a RTX 5060?](https://diegola.com.br/dicas/fonte-para-rtx-5060/): A NVIDIA pede fonte de 550 W para a RTX 5060. Veja o que fazer se a sua é de 450 W ou 500 W e a fonte certa para RX 9060 XT, RX 7600 e RTX 5070.
 - [DDR4 ou DDR5: qual memória RAM comprar em 2026](https://diegola.com.br/dicas/memoria-ram-ddr4-ou-ddr5/): DDR4 ou DDR5? Veja qual memória sua placa-mãe aceita, quanto de RAM precisa pra jogar, velocidade ideal, dual channel, XMP e ofertas de hoje.
 - [Melhor placa de vídeo para Ryzen 5 5500: qual combina e por quê](https://diegola.com.br/dicas/placa-de-video-para-ryzen-5-5500/): Com Ryzen 5 5500 a placa de vídeo roda em PCIe 3.0. Veja o que isso muda na RTX 5060, RX 9060 XT e RX 7600, a fonte de cada uma e os preços.

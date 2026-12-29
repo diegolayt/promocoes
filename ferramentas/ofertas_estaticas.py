@@ -102,8 +102,8 @@ CATEGORIAS = [
 # guia de compra em /dicas/ ligado a cada categoria (só entra se o artigo existir)
 GUIAS = {"placa-de-video": "placa-de-video-custo-beneficio", "memoria-ram": "memoria-ram-ddr4-ou-ddr5", "ssd": "ssd-nvme-ou-sata",
          "celular": "celular-custo-beneficio", "mouse": "mouse-gamer-barato", "monitor": "monitor-gamer-barato",
-         "headset": "melhor-fone-bluetooth-barato"}
-GUIAS_HOME = ["fonte-para-rtx-5060", "placa-de-video-para-ryzen-5-5500", "memoria-ram-ddr4-ou-ddr5", "ssd-nvme-ou-sata"]  # além de celular e placa de vídeo
+         "headset": "melhor-fone-bluetooth-barato", "notebook": "volta-as-aulas"}
+GUIAS_HOME = ["volta-as-aulas", "fonte-para-rtx-5060", "placa-de-video-para-ryzen-5-5500", "memoria-ram-ddr4-ou-ddr5", "ssd-nvme-ou-sata"]  # além de celular e placa de vídeo
 
 
 def guia_html(slug):

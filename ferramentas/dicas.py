@@ -169,7 +169,7 @@ def corpo_html(meta):
             elif tipo == "categoria":
                 out.append(bloco_categoria(arg))
             elif tipo == "ofertas":
-                partes = [p.strip() for p in arg.split(" | ")]  # separador com espaços; a regex usa | sem espaço
+                partes = [p.strip() for p in re.split(r"\s\|(?=\s)", arg)]  # separador com espaços; a regex usa | sem espaço
                 tit, busca = partes[0], partes[1]
                 fora = partes[2] if len(partes) > 2 else ""
                 loja = partes[3] if len(partes) > 3 else ""
